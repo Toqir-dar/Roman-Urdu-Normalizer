@@ -83,17 +83,27 @@ def main() -> None:
         tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "right"
 
+    # Ampere+ (sm_80+): bf16 AMP. T4 (sm_75): no AMP — GradScaler + QLoRA bf16 mismatch.
+    major, minor = torch.cuda.get_device_capability()
+    use_bf16 = major >= 8
+    use_fp16 = False  # avoid GradScaler path with 4-bit/QLoRA on Colab T4
+    compute_dtype = torch.bfloat16 if use_bf16 else torch.float16
+    print(
+        f"GPU compute capability: {major}.{minor} → "
+        f"bf16={use_bf16} fp16={use_fp16} compute={compute_dtype}"
+    )
+
     load_in_4bit = bool(ncfg.get("load_in_4bit", True)) and not args.no_4bit
     model_kwargs: dict = {"trust_remote_code": True, "device_map": "auto"}
     if load_in_4bit:
         model_kwargs["quantization_config"] = BitsAndBytesConfig(
             load_in_4bit=True,
-            bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_compute_dtype=compute_dtype,
             bnb_4bit_use_double_quant=True,
             bnb_4bit_quant_type="nf4",
         )
     else:
-        model_kwargs["torch_dtype"] = torch.bfloat16
+        model_kwargs["torch_dtype"] = compute_dtype
 
     model = AutoModelForCausalLM.from_pretrained(model_name, **model_kwargs)
     model.config.use_cache = False
@@ -101,6 +111,12 @@ def main() -> None:
         from peft import prepare_model_for_kbit_training
 
         model = prepare_model_for_kbit_training(model)
+
+    # Keep trainable weights in fp32 so AMP/scaler never sees bf16 grads on T4.
+    if not use_bf16:
+        for name, param in model.named_parameters():
+            if param.requires_grad and param.dtype != torch.float32:
+                param.data = param.data.to(torch.float32)
 
     data_files = {"train": str(train_path), "validation": str(dev_path)}
     ds = load_dataset("json", data_files=data_files)
@@ -139,36 +155,59 @@ def main() -> None:
     batch = int(ncfg.get("per_device_train_batch_size", 4))
     accum = int(ncfg.get("gradient_accumulation_steps", 4))
 
-    sft_args = SFTConfig(
-        output_dir=str(out_dir),
-        num_train_epochs=epochs,
-        learning_rate=lr,
-        per_device_train_batch_size=batch,
-        per_device_eval_batch_size=batch,
-        gradient_accumulation_steps=accum,
-        logging_steps=20,
-        save_strategy="epoch",
-        eval_strategy="epoch",
-        load_best_model_at_end=True,
-        metric_for_best_model="eval_loss",
-        greater_is_better=False,
-        bf16=True,
-        lr_scheduler_type="cosine",
-        warmup_ratio=0.03,
-        max_seq_length=max_seq,
-        dataset_text_field="text",
-        report_to="none",
-        seed=int(cfg.get("sft", {}).get("seed", 2026)),
-    )
+    # Build kwargs compatible across TRL versions (warmup_ratio / max_seq_length removed in newer TRL).
+    import inspect
 
-    trainer = SFTTrainer(
-        model=model,
-        args=sft_args,
-        train_dataset=ds["train"],
-        eval_dataset=ds["validation"],
-        peft_config=lora,
-        processing_class=tokenizer,
-    )
+    sft_kwargs: dict = {
+        "output_dir": str(out_dir),
+        "num_train_epochs": epochs,
+        "learning_rate": lr,
+        "per_device_train_batch_size": batch,
+        "per_device_eval_batch_size": batch,
+        "gradient_accumulation_steps": accum,
+        "logging_steps": 20,
+        "save_strategy": "epoch",
+        "load_best_model_at_end": True,
+        "metric_for_best_model": "eval_loss",
+        "greater_is_better": False,
+        "bf16": use_bf16,
+        "fp16": use_fp16,
+        "lr_scheduler_type": "cosine",
+        "dataset_text_field": "text",
+        "report_to": "none",
+        "seed": int(cfg.get("sft", {}).get("seed", 2026)),
+    }
+    sft_params = set(inspect.signature(SFTConfig.__init__).parameters)
+    if "eval_strategy" in sft_params:
+        sft_kwargs["eval_strategy"] = "epoch"
+    elif "evaluation_strategy" in sft_params:
+        sft_kwargs["evaluation_strategy"] = "epoch"
+    if "warmup_steps" in sft_params:
+        # Newer TRL/transformers: float < 1 is treated as a ratio of total steps
+        sft_kwargs["warmup_steps"] = 0.03
+    elif "warmup_ratio" in sft_params:
+        sft_kwargs["warmup_ratio"] = 0.03
+    if "max_length" in sft_params:
+        sft_kwargs["max_length"] = max_seq
+    elif "max_seq_length" in sft_params:
+        sft_kwargs["max_seq_length"] = max_seq
+
+    sft_args = SFTConfig(**{k: v for k, v in sft_kwargs.items() if k in sft_params or k == "output_dir"})
+
+    trainer_kwargs: dict = {
+        "model": model,
+        "args": sft_args,
+        "train_dataset": ds["train"],
+        "eval_dataset": ds["validation"],
+        "peft_config": lora,
+    }
+    trainer_params = set(inspect.signature(SFTTrainer.__init__).parameters)
+    if "processing_class" in trainer_params:
+        trainer_kwargs["processing_class"] = tokenizer
+    elif "tokenizer" in trainer_params:
+        trainer_kwargs["tokenizer"] = tokenizer
+
+    trainer = SFTTrainer(**trainer_kwargs)
 
     trainer.train()
     trainer.save_model(str(out_dir))

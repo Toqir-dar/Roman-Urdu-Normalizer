@@ -11,6 +11,7 @@ The `.py` files under `dataset/` remain the **engine** (imports + CLI); notebook
 | [`04_build_dataset.ipynb`](04_build_dataset.ipynb) | **`build_v4.py`** | Explain + optionally rebuild v4 |
 | [`05_resources_and_maps.ipynb`](05_resources_and_maps.ipynb) | **`v4_resources.py`**, **`v4_review.py`** | Browse maps / unclear / entities |
 | [`06_audit_full.ipynb`](06_audit_full.ipynb) | **`audit_v4.py`** | Full generalization audit |
+| [`07_colab_train_lora.ipynb`](07_colab_train_lora.ipynb) | Module 3 train/infer/eval | **Google Colab** QLoRA train (GPU) |
 
 Shared helpers: [`dataset/notebook_utils.py`](../dataset/notebook_utils.py)
 
