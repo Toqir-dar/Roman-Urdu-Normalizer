@@ -1,218 +1,255 @@
 ---
 name: Roman Urdu Normalizer
-overview: "Build the Group 3 system on v4 data with a small, readable src/ layout: rule baseline, LoRA instruct LLM, LID + confidence, transliteration, and sentiment F1 — comparable to published work, without messy notebooks or unclear names."
+overview: "Ordered, module-wise build for 4 people: Person 1 foundation → Person 2 gold review → Person 3 LoRA normalize → Person 4 LID → then confidence, transliteration, downstream, report. Clean src/ layout; LoRA LLM (not ByT5)."
 todos:
-  - id: pkg-baseline
-    content: Clean src/ layout + rule Normalizer + CER/WER eval (professional, minimal)
+  - id: m1-person1-foundation
+    content: "Module 1 (Person 1): src/ skeleton, rules, CER/WER, SFT export, configs"
+    status: completed
+  - id: m2-person2-gold
+    content: "Module 2 (Person 2): human-review social_test_gold + related-work notes"
+    status: completed
+  - id: m3-person3-lora
+    content: "Module 3 (Person 3): QLoRA normalize train/infer; rules vs LLM table"
+    status: in_progress
+  - id: m4-person4-lid
+    content: "Module 4 (Person 4): word-level LID UR/EN/NE + probabilities"
     status: pending
-  - id: related-lexicon
-    content: Optionally merge RUWV-NSR / UrduPhone-style variants into lexicon (cite sources)
+  - id: m5-person1-confidence
+    content: "Module 5 (Person 1): confidence gate + ECE (needs LLM + LID)"
     status: pending
-  - id: human-review
-    content: Human-review social_test_gold.tsv (teammate) before final numbers
+  - id: m6-person4-translit
+    content: "Module 6 (Person 4): transliterate LoRA; Char-BLEU/CHRF"
     status: pending
-  - id: word-lid
-    content: Train word-level LID (UR/EN/NE) with probabilities
-    status: pending
-  - id: llm-finetune
-    content: QLoRA SFT on Qwen2.5-1.5B (COMI-LINGUA-style prompts); compare to rules
-    status: pending
-  - id: confidence
-    content: Confidence gate + ECE; leave uncertain/EN/NE unchanged
-    status: pending
-  - id: transliterate
-    content: LoRA transliterate on Dakshina + Roman-Urdu-Parl; report Char-BLEU/CHRF
-    status: pending
-  - id: downstream
-    content: Sentiment F1 on UCI raw vs normalized text
-    status: pending
-  - id: report
-    content: Related-work table, metrics, error analysis, optional LLM stretch
+  - id: m7-person2-downstream
+    content: "Module 7 (Person 2): sentiment F1 raw vs normalized + final report"
     status: pending
 isProject: false
 ---
 
-# Roman Urdu Normalizer — full project plan
+# Roman Urdu Normalizer — ordered module plan (4 people)
 
-## Supervisor change
-
-**Fine-tune a small instruction LLM (LoRA) instead of training ByT5.** Same deliverables; Hugging Face + PEFT stack. Online related work (below) strongly supports this choice for *normalization*; for *transliteration*, published SOTA still often uses dedicated seq2seq (m2m100) — we stay on LLM-LoRA per supervisor, but train on the same large parallel data they use and report Char-BLEU/CHRF so numbers are comparable.
-
-## Related work — who is ahead, and what we borrow
-
-Honest gap analysis (what is already better than a from-scratch student project, and how we close it):
-
-| Work | What they do well | Gap vs our brief | What we take |
-|---|---|---|---|
-| [COMI-LINGUA-TN](https://huggingface.co/LingoIITGN/COMI-LINGUA-TN) (Llama-3.1-8B LoRA on noisy Hinglish → standard) | Closest “normalize informal romanized Indic” recipe; LoRA beats zero/few-shot LLMs | Hindi–English, not Roman Urdu; no confidence gate / downstream F1 in the card | **Prompt + LoRA hyperparams** (r=32, α=64, 3 epochs, LR 2e-4) as starting point; keep English unchanged in instructions |
-| [VarDial 2025 — LLMs as Normalizer](https://aclanthology.org/2025.vardial-1.5.pdf) | LoRA on many 7B/13B models for roman → native script (Dakshina, 12 languages incl. Urdu) | Transliteration normalization, not social spelling canonicalization; larger models | Confirms **LoRA-SFT >> prompting** for this family of tasks; use Dakshina-style prompts |
-| [LoResMT 2025 — m2m100 Roman↔Urdu](https://aclanthology.org/2025.loresmt-1.13/) ([arXiv](https://arxiv.org/abs/2503.21530)) | **SOTA transliteration**: Char-BLEU ~97; beats RNN and GPT-4o Mini; MLM pretrain + fine-tune on **Roman-Urdu-Parl + Dakshina** | Not social spelling normalization; not LLM-LoRA | Use **Roman-Urdu-Parl** ([HF split](https://huggingface.co/datasets/Mavkif/Roman-Urdu-Parl-split)) + Dakshina for our transliterate adapter; report **Char-BLEU + CHRF** (not only CER/WER) so we can cite them fairly |
-| [Roman-Urdu-Parl](https://dl.acm.org/doi/10.1145/3464424) (Alam & Hussain) | 6.37M Urdu↔Roman pairs — scale we do not have in v4 alone | Parallel transliteration corpus, not noisy→canonical Roman | Primary **transliteration** training data |
-| [RUWV-NSR](https://data.mendeley.com/datasets/v5jfhsvtmd/5) ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC11683287/)) | 5,244 words × up to 5 variants + “common” spelling; 28k sentiment reviews | Lexicon + sentiment data; weak sentence-level normalizer | Merge high-quality variant→common into our lexicon; cite for related sentiment data |
-| [UrduPhone + Lex-C](https://aclanthology.org/D15-1097.pdf) (Rafae et al., EMNLP 2015) | Unsupervised clustering of Roman Urdu spelling variants (phonetic) | Discovers clusters, does not always pick a project-standard canonical | Optional enrichment / analysis of residual silver unknowns |
-| [Khan & Karim 2012](https://doi.org/10.1109/ictai.2012.91) SMS normalizer | Classic **rule-based** Roman Urdu+English SMS standardization; +23% F1 on keyword task | Old, SMS-specific | Cite as historical rule baseline lineage; our `Normalizer` is the modern counterpart |
-| Hate-speech / sentiment papers with ad-hoc lexicons (~4k words) | Show normalization helps classifiers | Lexicons not released as shared benchmarks; no calibrated abstention | Motivates our **downstream F1** experiment |
-| [Indi-RomCoM](https://arxiv.org/abs/2606.30790) | Shows LLMs fail on romanized code-mix until QLoRA fine-tune | Broader Indic instruct bench | Justifies fine-tuning (not zero-shot) for the stretch LLM eval |
-
-**Where published systems still beat us today**
-
-- Transliteration accuracy at scale (m2m100 + 6M pairs) — we will not claim to beat Char-BLEU 97 with a 1.5B LoRA unless results say so; we *will* train on the same data family and report the same metrics.
-- COMI-LINGUA uses an **8B** backbone; our default **1.5B** is easier on student GPUs — if results lag, bump to 3B/8B LoRA as an ablation.
-
-**Where we can still be stronger / differentiated**
-
-- Few works ship the full brief stack: **noisy social Roman → one canonical Roman**, **word LID**, **calibrated confidence (abstain)**, **Urdu script**, and **downstream sentiment ΔF1** in one pipeline.
-- Our v4 data already has leakage-aware splits, real YouTube/Facebook comments, and a reviewed (pending human) social test — better evaluation hygiene than many scraped sentiment-only papers.
-- Confidence gate (uncertain / EN / NE → leave unchanged) is rare in the Roman Urdu literature and matches the brief’s advanced component.
-
-## Where you are now
-
-The repo is **dataset-complete, model-empty**:
-
-| Brief requirement | Status |
-|---|---|
-| Gold normalized pairs + lexicon | Done — [`dataset/data/v4/`](dataset/data/v4/), [`golden_pairs.csv`](golden_pairs.csv), lexicons |
-| Rule-based baseline | Done inside [`dataset/build_v4.py`](dataset/build_v4.py) (`Normalizer`) — needs eval CLI |
-| Preserve English in code-mix | Partial — need explicit LID + leave-unchanged gate |
-| Learned normalizer | Missing — **QLoRA instruct LLM** |
-| Transliterate → Urdu script | Missing — train on **Dakshina + Roman-Urdu-Parl** |
-| Calibrated confidence | Missing |
-| Downstream sentiment F1 | Missing — UCI labels in [`social_sentiment.jsonl`](dataset/data/v4/social_sentiment.jsonl) |
-| Human-checked test gold | Not done |
-| Stretch: LLM prompts | Not started |
-
-**Defaults:** sentiment downstream; **Qwen2.5-1.5B-Instruct + QLoRA**; GPU (Colab/local); stretch last.
-
-## Target architecture
+**Rule:** finish Module N (handoff checklist) before Module N+1 starts coding on top of it. Reading/docs can overlap; code dependencies do not.
 
 ```mermaid
-flowchart LR
-  raw[Noisy Roman Urdu]
-  lid[Word-level LID]
-  norm[Normalizer LLM-LoRA or Rules]
-  conf[Confidence gate]
-  out[Consistent Roman Urdu]
-  tr[Transliterate LoRA]
-  down[Sentiment classifier]
+flowchart TD
+  m1[Module1_Person1_Foundation]
+  m2[Module2_Person2_GoldReview]
+  m3[Module3_Person3_LoRA]
+  m4[Module4_Person4_LID]
+  m5[Module5_Person1_Confidence]
+  m6[Module6_Person4_Translit]
+  m7[Module7_Person2_DownstreamReport]
 
-  raw --> lid
-  lid --> norm
-  norm --> conf
-  conf -->|"low confidence: keep noisy"| out
-  conf -->|high confidence| out
-  out --> tr
-  out --> down
+  m1 --> m2
+  m1 --> m3
+  m2 --> m3
+  m1 --> m4
+  m3 --> m5
+  m4 --> m5
+  m5 --> m6
+  m5 --> m7
+  m6 --> m7
 ```
 
-## Phase 1 — Package baseline + related lexicons (1–2 days)
+**Defaults:** Qwen2.5-1.5B-Instruct + QLoRA; sentiment downstream; GPU Colab/local; stretch LLM prompts last.
 
-- Extract rule `Normalizer` → `src/rule_baseline.py`.
-- `src/eval_normalize.py`: CER / WER per split (never pooled).
-- Optional: import RUWV-NSR “Var-* → Common” into lexicon (cite Mendeley/Data in Brief); do not overwrite v4 conventions without a mapping table.
-- Human review of [`annotation/social_test_gold.tsv`](dataset/annotation/social_test_gold.tsv).
+---
 
-## Phase 2 — Word-level LID (2–3 days)
+## Already done (no owner)
 
-- Token classifier on v4 `lang` labels (`UR` / `EN` / `NE` / `OTH`).
-- Char n-grams + lexicon features.
-- Probabilities feed the confidence gate.
+- v4 dataset: [`dataset/data/v4/`](dataset/data/v4/)
+- Rule engine inside [`dataset/build_v4.py`](dataset/build_v4.py)
+- Docs / notebooks for exploring data
+- Plan PDF + methodology figure in [`docs/`](docs/)
 
-## Phase 3 — LoRA normalize (follow COMI-LINGUA / VarDial)
+---
 
-- Base: **Qwen2.5-1.5B-Instruct** (ablate 0.5B / 3B if needed).
-- QLoRA starting point from COMI-LINGUA-TN: rank 32, alpha 64, dropout 0.1, ~3 epochs, LR ~2e-4.
-- Prompt style (adapted):
+## Module 1 — Person 1 — Foundation (do this first)
 
-```text
-Normalize noisy Roman Urdu to the project standard spelling.
-Keep English words and names unchanged. Output only the normalized sentence.
+**Modules / folders:** `src/data/`, `src/rules/`, `src/eval/`, `src/pipeline.py`, `scripts/`, `configs/`
 
-Input: mujhy kl ghr jana h
-Output: mujhe kal ghar jana hai
-```
+**Build**
+1. Create clean layout (`__init__.py` files, clear names).
+2. Wrap existing `Normalizer` → `src/rules/baseline.py`.
+3. CER / WER in `src/eval/metrics.py`.
+4. `scripts/eval_rules.py` — eval per split (never pool).
+5. `src/data/` — load v4 jsonl; **export SFT** jsonl (noisy → gold instruction pairs).
+6. `configs/default.yaml` — paths, model name placeholder, LoRA hyperparams.
 
-- Train on v4 `train.jsonl` (gold-heavy; subsample silver); early-stop on `dev`.
-- Compare to **rule baseline** on all test splits (CER, WER).
-- Error slices: names, English, elongations, `main`/`mein` / `he`.
+**Handoff when**
+- `python scripts/eval_rules.py --split test_social` prints CER/WER
+- `data/sft/normalize_train.jsonl` (+ dev) exists
+- README snippet: install → eval rules → example normalize
 
-## Phase 4 — Confidence + calibration (3–5 days)
+**Blocks:** Person 3 (needs SFT + eval harness), Person 4 (needs `src/` layout).
 
-- Mean generation logprob (+ optional agreement with rule baseline).
-- Gate: conf &lt; τ or LID ∈ {EN, NE} → keep original token (align noisy vs output).
-- Tune τ on `dev` for ECE + WER; report ECE on test.
+---
 
-## Phase 5 — Transliteration (same stack, bigger data)
+## Module 2 — Person 2 — Gold quality (second)
 
-- Second LoRA adapter (or multi-task instruction) trained on:
-  - Dakshina Urdu ([`dataset/sources/dakshina_*.jsonl`](dataset/sources/))
-  - **Roman-Urdu-Parl** leakage-safe split ([HF](https://huggingface.co/datasets/Mavkif/Roman-Urdu-Parl-split))
-- Evaluate with **CER/WER + Char-BLEU + CHRF** on held-out Dakshina / RUP test — cite LoResMT 2025 as the number to beat.
-- Pipeline: normalize Roman → transliterate; LID copies English Latin spans through.
-- Do **not** claim to exceed m2m100 Char-BLEU unless measured; document compute/model-size gap.
+**Modules / folders:** `dataset/annotation/`, `docs/` notes
 
-## Phase 6 — Downstream sentiment (3–5 days)
+**Status:** done — 40/40 sample marked `ok` by Toqir Dar; agreement **100%** (no gold merges needed).
 
-- Classifier on raw vs rule-normalized vs LLM-normalized UCI text.
-- Macro-F1 + bootstrap; this is the brief’s “advanced” proof.
+**Build**
+1. Human-review sample of [`dataset/annotation/social_test_gold.tsv`](dataset/annotation/social_test_gold.tsv) (all 300 are Claude-only today).
+2. Guide: [`docs/module2_human_review.md`](docs/module2_human_review.md)
+3. Sample sheet: `python scripts/prepare_human_review.py` → [`dataset/annotation/human_review_sample.csv`](dataset/annotation/human_review_sample.csv) (40 rows, seed 42).
+4. Score: `python scripts/score_human_review.py` after filling `human_status` / `human_gold`.
+5. Related-work notes: [`docs/related_work.md`](docs/related_work.md)
+6. Optional: flag bad silver examples for Person 3 to down-weight.
 
-## Phase 7 — Report + stretch
+**Handoff when**
+- 40-row sample filled + agreement scored
+- Clear human edits merged into `social_test_gold.tsv` if needed
+- Related-work bullets ready for final report
 
-- Related-work table (above), metrics, calibration, name/English errors, ΔF1.
-- Stretch: frozen general LLM with/without our normalizer in front (Indi-RomCoM-style motivation).
+**Blocks:** final published numbers for Person 3’s LLM vs rules table; Module 7 report.
 
-## Deliverables checklist
+---
 
-- Noisy Roman → consistent Roman (+ Urdu script) via **finetuned LLM**
-- English preserved (LID + gate)
-- LLM vs rules (+ literature context for transliteration SOTA)
-- Word LID + calibrated confidence
-- Downstream sentiment F1 before/after
-- CER, WER, ECE, Char-BLEU/CHRF (translit), F1 + error analysis
-- Data: v4 + cited external corpora/lexicons
+## Module 3 — Person 3 — LoRA normalize (third)
 
-## Code quality (non-negotiable)
+**Modules / folders:** `src/model/`, `scripts/train_normalize.py`, `scripts/infer_normalize.py`, `scripts/eval_normalize.py`
 
-Professional, minimal, readable — not a pile of notebooks or one-off scripts.
+**Depends on:** Module 1 (SFT + eval). Prefer Module 2 gold review before reporting finals.
 
-**Layout (flat and obvious):**
+**Status:** code + docs ready; **adapter not trained yet** (no local CUDA — use Colab). See [`docs/module3_lora.md`](docs/module3_lora.md).
+
+**Build**
+1. QLoRA on **Qwen2.5-1.5B-Instruct** (r=32, α=64, dropout 0.1, LR ~2e-4, ~3 epochs).
+2. Instruction: normalize Roman Urdu; keep English/names; output sentence only.
+3. Train on SFT from Person 1; early-stop on dev (`python scripts/train_normalize.py`).
+4. Compare **rules vs LLM** (`python scripts/eval_normalize.py --backend both`).
+5. Error slices: names, English, elongations, `main`/`mein` / `he` (optional notebook).
+
+**Handoff when**
+- Adapter under `adapters/normalize_qwen15/` + `normalize_meta.json`
+- Table: split × rules WER × LLM WER
+- `scripts/infer_normalize.py "mujhy kl ghr jana h"` works
+
+**Blocks:** Module 5 (confidence needs model logprobs).
+
+---
+
+## Module 4 — Person 4 — Word-level LID (fourth)
+
+**Modules / folders:** `src/lid/`
+
+**Depends on:** Module 1 (`src/` + v4 token `lang` labels).
+
+**Build**
+1. Classifier: `UR` / `EN` / `NE` / `OTH` from v4 tokens.
+2. Features: char n-grams + lexicon membership.
+3. Output per word: `lang` + probability.
+4. Simple CLI or unit demo on a few code-mixed sentences.
+
+**Handoff when**
+- `predict(words) → [{word, lang, probability}, …]` API stable
+- Accuracy note on a held-out sample of tagged tokens
+
+**Blocks:** Module 5 (gate uses EN/NE), Module 6 (copy English through transliteration).
+
+---
+
+## Module 5 — Person 1 — Confidence gate (fifth)
+
+**Modules / folders:** `src/confidence/`, wire into `src/pipeline.py`
+
+**Depends on:** Module 3 (LLM) + Module 4 (LID).
+
+**Build**
+1. Confidence from generation logprob (optional: agree with rules).
+2. Gate: if conf &lt; τ **or** LID ∈ {EN, NE} → keep original spelling.
+3. Tune τ on `dev` (ECE + WER); report ECE on test.
+4. Pipeline: noisy → LID → normalize → gate → consistent Roman.
+
+**Handoff when**
+- Pipeline returns gated text
+- ECE + WER numbers on at least `test_social`
+
+**Blocks:** Module 6 and 7 (they consume gated/normalized output).
+
+---
+
+## Module 6 — Person 4 — Transliteration (sixth)
+
+**Modules / folders:** `src/model/` transliterate adapter, `src/eval/` Char-BLEU/CHRF
+
+**Depends on:** Module 5 (normalized Roman + LID masks).
+
+**Build**
+1. Second LoRA: normalized Roman → Urdu script.
+2. Data: Dakshina + **Roman-Urdu-Parl** (leakage-safe split).
+3. Metrics: CER/WER + **Char-BLEU + CHRF** (cite LoResMT 2025).
+4. English spans stay Latin via LID.
+
+**Handoff when**
+- Transliterate script/CLI works on normalized input
+- Metric table on held-out Dakshina / RUP sample
+- Honest note vs m2m100 Char-BLEU ~97 if not beaten
+
+---
+
+## Module 7 — Person 2 — Downstream + report (seventh / last)
+
+**Modules / folders:** downstream script under `scripts/`, final `docs/` write-up
+
+**Depends on:** Module 5 (normalized text); Module 6 optional for report completeness.
+
+**Build**
+1. Sentiment classifier on UCI [`social_sentiment.jsonl`](dataset/data/v4/social_sentiment.jsonl): raw vs rules vs LLM(+gate).
+2. Macro-F1 + bootstrap.
+3. Final report: related work, CER/WER/ECE/Char-BLEU, name/English errors, ΔF1.
+4. Optional stretch: frozen LLM prompts with/without normalizer in front.
+
+**Handoff when**
+- F1 before/after table
+- Report PDF/Markdown ready for submission
+
+---
+
+## Code layout (everyone uses this)
 
 ```text
 src/
-  data/           # load jsonl/csv, export SFT examples
-  rules/          # rule baseline (thin wrap of existing Normalizer)
-  lid/            # word language ID
-  model/          # train / infer LoRA normalizer + transliterator
-  confidence/     # gate + ECE
-  eval/           # CER, WER, Char-BLEU, CHRF, F1
-  pipeline.py     # one entry: noisy text → normalized (+ optional Urdu)
-scripts/          # thin CLIs only: train_normalize.py, eval_all.py, ...
-configs/          # yaml: model name, LoRA rank, paths, thresholds
+  data/           # Person 1
+  rules/          # Person 1
+  eval/           # Person 1 (+ Char-BLEU Person 4)
+  lid/            # Person 4
+  model/          # Person 3 (normalize), Person 4 (transliterate)
+  confidence/     # Person 1
+  pipeline.py     # Person 1 wires; others plug in
+scripts/          # thin CLIs only
+configs/          # yaml — no magic numbers in code
+dataset/          # do not rewrite build_v4 for model work
+notebooks/        # explore only — not source of truth
 ```
 
-**Rules we follow while coding:**
+**Style:** one job per module; clear names (`noisy_text`, `confidence_threshold`); typed public APIs; one runnable command per module handoff.
 
-- One module ≈ one job; no god-files and no copy-paste across phases
-- Names say what they are: `noisy_text`, `normalized_text`, `word_lang`, `confidence_threshold` — not `x`, `tmp2`, `data1`
-- Public functions typed and documented in one short docstring (what in / what out)
-- Prefer ~100–200 line modules; extract a helper when a function does two things
-- Config in yaml/CLI args — no hard-coded paths or magic numbers buried in training loops
-- Dataset build code stays in `dataset/`; model code never reimplements the v4 builder
-- No unused imports, commented-out experiments, or dead notebooks in `src/`
-- Each phase ends with a single command a teammate can run (e.g. `python scripts/eval_all.py --split test_social`)
-- README section: install → train → eval → example normalize call
+---
 
-**What we deliberately avoid:** Jupyter as the source of truth, megascripts, unclear abbreviations, mixing train/eval/data prep in one file, silent failures.
+## Related work (for Person 2 report)
 
-## Team split
+| Work | Takeaway |
+|---|---|
+| [COMI-LINGUA-TN](https://huggingface.co/LingoIITGN/COMI-LINGUA-TN) | LoRA recipe for noisy romanized Indic normalize |
+| [VarDial 2025 LLMs as Normalizer](https://aclanthology.org/2025.vardial-1.5.pdf) | LoRA-SFT ≫ prompting |
+| [LoResMT 2025 m2m100](https://aclanthology.org/2025.loresmt-1.13/) | Translit SOTA Char-BLEU ~97; use Parl + Dakshina |
+| [Roman-Urdu-Parl](https://dl.acm.org/doi/10.1145/3464424) | Large Urdu↔Roman parallel data |
+| Dakshina, RUWV-NSR, UrduPhone, Khan & Karim | Lexicon / historical baselines |
 
-- **A:** LLM LoRA normalize + confidence
-- **B:** rules + LID + transliteration (Parl/Dakshina) + Char-BLEU
-- **C:** human review + sentiment downstream + related-work write-up
+---
 
-## First implementation slice (after approve)
+## Quick start order
 
-1. Create the `src/` + `scripts/` + `configs/` skeleton above (empty `__init__.py`, clear names)  
-2. Rule baseline wrapper + CER/WER eval (readable, typed)  
-3. SFT jsonl export from v4  
-4. Minimal QLoRA train script for normalize  
-5. Note Roman-Urdu-Parl download for Phase 5 (large; plan disk/HF cache)
+1. **Person 1** builds foundation →  
+2. **Person 2** reviews gold →  
+3. **Person 3** trains LoRA →  
+4. **Person 4** builds LID →  
+5. **Person 1** adds confidence →  
+6. **Person 4** transliterates →  
+7. **Person 2** downstream + report  
+
+Assign real names (Abrar / Sharjeel / Ahmad / 4th) to Person 1–4 when ready.

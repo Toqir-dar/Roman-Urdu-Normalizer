@@ -18,6 +18,7 @@ out/
 *.log
 .env
 checkpoints/
+adapters/
 wandb/
 runs/
 hf_cache/

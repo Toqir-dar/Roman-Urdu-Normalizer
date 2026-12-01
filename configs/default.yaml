@@ -1,0 +1,44 @@
+# Module 1+ config — paths and hyperparameters live here, not in code.
+
+paths:
+  v4_dir: dataset/data/v4
+  sft_dir: data/sft
+
+normalize:
+  backend: rules   # rules | llm
+  model_name: Qwen/Qwen2.5-1.5B-Instruct
+  adapter_dir: adapters/normalize_qwen15
+  load_in_4bit: true
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  learning_rate: 0.0002
+  num_epochs: 3
+  max_seq_length: 512
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4
+  max_new_tokens: 128
+
+sft:
+  include_silver: true
+  silver_keep_probability: 0.35
+  seed: 2026
+
+confidence:
+  threshold: 0.5
+
+eval:
+  splits:
+    - test_social
+    - test_real
+    - test_social_uci
+    - test_synth_iid
+    - test_synth_ood

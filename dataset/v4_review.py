@@ -1,8 +1,10 @@
-"""Type-level review of the real social comments in dataset.csv (input to build_v4.py).
+"""Reviewed social spelling maps for v4 (imported by build_v4.py).
 
-Written from annotation/review_unknown.tsv (regenerate with `python build_v4.py review`) and review_types.tsv (every word type seen >= 5 times that the
-normalizer did not already know). Reviewer: Claude (AI) -- spot-check before publishing.
+Browse in a notebook: notebooks/05_resources_and_maps.ipynb
+
+Built from frequent unknown types in social comments. Reviewer: Claude (AI) — spot-check before publishing.
 """
+
 
 # variant>canonical ('+' = space: merged words are split on Urdu word boundaries)
 SOCIAL_MAP_2 = """

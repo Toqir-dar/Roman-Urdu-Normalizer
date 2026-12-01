@@ -1,9 +1,11 @@
-"""Hand-written resources for the v4 Roman Urdu normalization dataset (build_v4.py).
+"""Hand-written resources for the v4 normalizer (imported by build_v4.py).
 
-v4 conventions follow the spellings of the large templated part of external_raw/dataset.csv (nahi, mein, main,
-hoon, yeh, woh, to, ke, kya / kiya, bohat, acha, hai, hain), because that is where most of the clean gold comes from.
-Earlier versions (v2 / v3) used nahin, toh, keh; those are remapped with CONVENTION below.
+Browse in a notebook: notebooks/05_resources_and_maps.ipynb
+
+v4 conventions follow the templated gold spellings (nahi, mein/main, hoon, yeh, woh, to, ke, …).
+Older forms (nahin, toh, keh) are remapped via CONVENTION.
 """
+
 
 # ------------------------------------------------------------------ canonical spelling conventions
 # old canonical -> v4 canonical, applied to every gold token from every source (Dakshina, UCI draft, lexicon)
