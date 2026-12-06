@@ -1,0 +1,6 @@
+torch
+transformers>=4.44,<5
+peft>=0.12
+bitsandbytes>=0.43
+accelerate>=0.33
+pyyaml
