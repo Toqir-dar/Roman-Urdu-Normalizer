@@ -1,0 +1,26 @@
+{
+  "train": {
+    "rows": 29109,
+    "groups": {
+      "templated/synthetic": 8000,
+      "social_new/natural": 17963,
+      "dakshina/natural": 3146
+    },
+    "identity_rate": 0.1097,
+    "token_count_mismatch_rate": 0.1262,
+    "noisy_chars_mean": 59.0,
+    "noisy_chars_max": 484
+  },
+  "dev": {
+    "rows": 1777,
+    "groups": {
+      "templated/synthetic": 400,
+      "social_new/natural": 1000,
+      "dakshina/natural": 377
+    },
+    "identity_rate": 0.1328,
+    "token_count_mismatch_rate": 0.1035,
+    "noisy_chars_mean": 48.1,
+    "noisy_chars_max": 325
+  }
+}

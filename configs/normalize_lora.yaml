@@ -1,0 +1,39 @@
+# Paths are relative to the repo root, except output_dir (put it on Google Drive in Colab).
+model_name: Qwen/Qwen2.5-1.5B-Instruct
+train_path: dataset/data/sft/train_sft.jsonl
+dev_path: dataset/data/sft/dev_sft.jsonl
+output_dir: /content/drive/MyDrive/roman_urdu/runs/qwen1.5b_lora
+max_seq_len: 384
+max_train_examples: null   # set e.g. 2000 for the pilot run
+seed: 42
+
+lora:
+  rank: 32
+  alpha: 64
+  dropout: 0.1
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+training:
+  epochs: 3
+  learning_rate: 2.0e-4
+  warmup_ratio: 0.03
+  per_device_batch_size: 8
+  gradient_accumulation_steps: 4
+  eval_steps: 300
+  save_steps: 300
+  logging_steps: 25
+  early_stopping_patience: 3
+  max_steps: -1
+
+# Applied on top of the settings above when you pass --smoke.
+smoke:
+  model_name: Qwen/Qwen2.5-0.5B-Instruct
+  output_dir: /content/drive/MyDrive/roman_urdu/runs/smoke_0.5b
+  max_train_examples: 200
+  training:
+    max_steps: 20
+    eval_steps: 10
+    save_steps: 10
+    logging_steps: 2
+    per_device_batch_size: 4
+    gradient_accumulation_steps: 2
