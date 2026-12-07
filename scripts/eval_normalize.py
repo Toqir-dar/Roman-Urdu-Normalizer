@@ -3,7 +3,8 @@
 Usage:
   python scripts/eval_normalize.py --split test_social
   python scripts/eval_normalize.py --split test_social --split test_real --backend both
-  python scripts/eval_normalize.py --backend llm --adapter adapters/normalize_qwen15
+  python scripts/eval_normalize.py --backend all --adapter adapters/normalize_qwen15
+  python scripts/eval_normalize.py --backend hybrid --max-rows 100
 """
 
 from __future__ import annotations
@@ -36,8 +37,9 @@ def main() -> None:
     parser.add_argument("--split", action="append", dest="splits", default=None)
     parser.add_argument(
         "--backend",
-        choices=("rules", "llm", "both"),
+        choices=("rules", "llm", "hybrid", "both", "all"),
         default="both",
+        help="both=rules+llm; all=rules+llm+hybrid",
     )
     parser.add_argument("--adapter", type=Path, default=None)
     parser.add_argument("--config", type=Path, default=ROOT / "configs" / "default.yaml")
@@ -53,17 +55,21 @@ def main() -> None:
     )
 
     backends: list[str] = []
-    if args.backend in ("rules", "both"):
-        backends.append("rules")
-    if args.backend in ("llm", "both"):
-        backends.append("llm")
+    if args.backend == "all":
+        backends = ["rules", "llm", "hybrid"]
+    elif args.backend == "both":
+        backends = ["rules", "llm"]
+    else:
+        backends = [args.backend]
 
     pipes: dict[str, NormalizerPipeline] = {}
     for b in backends:
         if b == "rules":
             pipes[b] = NormalizerPipeline(backend="rules")
-        else:
+        elif b == "llm":
             pipes[b] = NormalizerPipeline(backend="llm", adapter_dir=adapter)
+        else:
+            pipes[b] = NormalizerPipeline(backend="hybrid", adapter_dir=adapter)
 
     header = f"{'split':18} {'backend':8} {'n':>6} {'CER':>8} {'WER':>8}"
     print(header)

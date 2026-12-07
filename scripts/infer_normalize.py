@@ -24,13 +24,13 @@ from src.pipeline import NormalizerPipeline
 def main() -> None:
     parser = argparse.ArgumentParser(description="Normalize with LLM LoRA or rules")
     parser.add_argument("text", help="Noisy Roman Urdu text")
-    parser.add_argument("--backend", choices=("llm", "rules"), default="llm")
+    parser.add_argument("--backend", choices=("llm", "rules", "hybrid"), default="llm")
     parser.add_argument("--adapter", type=Path, default=None)
     parser.add_argument("--config", type=Path, default=ROOT / "configs" / "default.yaml")
     args = parser.parse_args()
 
     adapter = args.adapter
-    if adapter is None and args.backend == "llm":
+    if adapter is None and args.backend in ("llm", "hybrid"):
         with args.config.open(encoding="utf-8") as f:
             cfg = yaml.safe_load(f) or {}
         ncfg = cfg.get("normalize") or {}
