@@ -2,6 +2,7 @@
 
 Usage (from repo root):
     python scripts/train_normalize.py --smoke
+    python scripts/train_normalize.py --pilot
     python scripts/train_normalize.py --resume
 """
 from __future__ import annotations
@@ -32,13 +33,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="configs/normalize_lora.yaml")
     parser.add_argument("--smoke", action="store_true", help="0.5B model, 20 steps")
+    parser.add_argument("--pilot", action="store_true", help="1.5B model, 2000 examples, 1 epoch")
     parser.add_argument("--resume", action="store_true", help="continue from the last checkpoint")
+    parser.add_argument("--output-dir", default=None, help="override output_dir from the config")
     args = parser.parse_args()
 
     config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
-    smoke_overrides = config.pop("smoke")
+    smoke_overrides = config.pop("smoke", {})
+    pilot_overrides = config.pop("pilot", {})
     if args.smoke:
         config = merge_overrides(config, smoke_overrides)
+    elif args.pilot:
+        config = merge_overrides(config, pilot_overrides)
+    if args.output_dir:
+        config["output_dir"] = args.output_dir
     train(config, resume=args.resume)
 
 
