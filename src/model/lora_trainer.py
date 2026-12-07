@@ -87,6 +87,7 @@ def train(config: dict, resume: bool) -> None:
         logging_steps=settings["logging_steps"],
         seed=config["seed"],
         report_to="none",
+        disable_tqdm=True,
     )
     trainer = Trainer(
         model=model,
