@@ -6,8 +6,7 @@ output_dir: dataset/data/sft
 seed: 42
 
 # Cap rows per "source/noise_level" group. Groups not listed are kept in full.
-train_group_caps:
-  "templated/synthetic": 8000
+train_group_caps: {}
 
 dev_group_caps:
   "templated/synthetic": 400
