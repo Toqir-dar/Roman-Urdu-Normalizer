@@ -1,10 +1,11 @@
-# Paths are relative to the repo root, except output_dir (put it on Google Drive in Colab).
+# Paths are relative to the repo root, except output_dir.
+# Default output_dir is for Kaggle; override with --output-dir elsewhere.
 model_name: Qwen/Qwen2.5-1.5B-Instruct
 train_path: dataset/data/sft/train_sft.jsonl
 dev_path: dataset/data/sft/dev_sft.jsonl
-output_dir: /content/drive/MyDrive/roman_urdu/runs/qwen1.5b_lora
+output_dir: /kaggle/working/runs/qwen1.5b_lora
 max_seq_len: 384
-max_train_examples: null   # set e.g. 2000 for the pilot run
+max_train_examples: null   # set e.g. 2000 for a quick run
 seed: 42
 
 lora:
@@ -17,7 +18,7 @@ training:
   epochs: 3
   learning_rate: 2.0e-4
   warmup_ratio: 0.03
-  per_device_batch_size: 8
+  per_device_batch_size: 8      # lower to 4 (and raise accumulation to 8) if out of memory
   gradient_accumulation_steps: 4
   eval_steps: 300
   save_steps: 300
@@ -25,10 +26,10 @@ training:
   early_stopping_patience: 3
   max_steps: -1
 
-# Applied on top of the settings above when you pass --smoke.
+# Applied on top of the settings above with --smoke.
 smoke:
   model_name: Qwen/Qwen2.5-0.5B-Instruct
-  output_dir: /content/drive/MyDrive/roman_urdu/runs/smoke_0.5b
+  output_dir: /kaggle/working/runs/smoke_0.5b
   max_train_examples: 200
   training:
     max_steps: 20
@@ -37,3 +38,13 @@ smoke:
     logging_steps: 2
     per_device_batch_size: 4
     gradient_accumulation_steps: 2
+
+# Applied on top of the settings above with --pilot.
+pilot:
+  output_dir: /kaggle/working/runs/pilot_1.5b
+  max_train_examples: 2000
+  training:
+    epochs: 1
+    eval_steps: 30
+    save_steps: 30
+    logging_steps: 5

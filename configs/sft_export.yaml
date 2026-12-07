@@ -5,20 +5,15 @@ output_dir: dataset/data/sft
 
 seed: 42
 
-# Cap rows per "source/noise_level" group, e.g. "synthetic/heavy": 8000.
-# Groups not listed are kept in full. Run with --stats-only first to see the group names.
-train_group_caps: 
-      "templated/synthetic": 8000
-
-# Dev is only used for early stopping, so a small random sample is enough and faster on a T4.
-dev_max_examples: 
-  "templated/synthetic": 400
-
-# Drop train rows whose noisy text also appears in dev (leakage guard).
-drop_train_dev_overlap: true
-
-dev_max_examples: 2000
-
+# Cap rows per "source/noise_level" group. Groups not listed are kept in full.
+train_group_caps:
+  "templated/synthetic": 8000
 
 dev_group_caps:
   "templated/synthetic": 400
+
+# Total dev rows after the caps above (a single number, defined once).
+dev_max_examples: 2000
+
+# Drop train rows whose noisy text also appears in dev (leakage guard).
+drop_train_dev_overlap: true
