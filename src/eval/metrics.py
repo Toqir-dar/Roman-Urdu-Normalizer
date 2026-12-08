@@ -60,3 +60,81 @@ def corpus_wer(pairs: list[tuple[str, str]]) -> float:
         total_edits += _edit_distance(ref_words, hyp_words)
         total_words += max(len(ref_words), 1)
     return total_edits / total_words if total_words else 0.0
+
+
+def sentence_counts(reference: str, hypothesis: str) -> dict[str, int]:
+    """Per-sentence edit and length counts; summing them reproduces corpus_cer / corpus_wer."""
+    ref_chars, hyp_chars = list(reference), list(hypothesis)
+    ref_words, hyp_words = reference.split(), hypothesis.split()
+    return {
+        "char_edits": _edit_distance(ref_chars, hyp_chars),
+        "char_len": max(len(ref_chars), 1),
+        "word_edits": _edit_distance(ref_words, hyp_words),
+        "word_len": max(len(ref_words), 1),
+    }
+
+
+def _rate(rows: list[dict[str, int]], level: str) -> float:
+    edits = sum(r[f"{level}_edits"] for r in rows)
+    total = sum(r[f"{level}_len"] for r in rows)
+    return edits / total if total else 0.0
+
+
+def bootstrap_ci(
+    rows: list[dict[str, int]],
+    level: str = "word",
+    *,
+    n_resamples: int = 1000,
+    alpha: float = 0.05,
+    seed: int = 0,
+) -> tuple[float, float, float]:
+    """Corpus rate plus a sentence-level bootstrap (1 - alpha) interval.
+
+    `rows` are `sentence_counts` dicts; `level` is "char" (CER) or "word" (WER).
+    """
+    import random
+
+    point = _rate(rows, level)
+    if len(rows) < 2:
+        return point, point, point
+    rng = random.Random(seed)
+    n = len(rows)
+    stats = sorted(_rate([rows[rng.randrange(n)] for _ in range(n)], level) for _ in range(n_resamples))
+    lo = stats[int((alpha / 2) * (n_resamples - 1))]
+    hi = stats[int((1 - alpha / 2) * (n_resamples - 1))]
+    return point, lo, hi
+
+
+def paired_bootstrap(
+    rows_a: list[dict[str, int]],
+    rows_b: list[dict[str, int]],
+    level: str = "word",
+    *,
+    n_resamples: int = 1000,
+    alpha: float = 0.05,
+    seed: int = 0,
+) -> dict[str, float]:
+    """Difference rate(b) - rate(a) on the same sentences, with CI and P(b better than a).
+
+    Negative delta means system b has fewer errors than system a.
+    """
+    import random
+
+    if len(rows_a) != len(rows_b):
+        raise ValueError("paired_bootstrap needs the same sentences for both systems")
+    n = len(rows_a)
+    delta = _rate(rows_b, level) - _rate(rows_a, level)
+    if n < 2:
+        return {"delta": delta, "lo": delta, "hi": delta, "p_b_better": float(delta < 0)}
+    rng = random.Random(seed)
+    deltas = []
+    for _ in range(n_resamples):
+        idx = [rng.randrange(n) for _ in range(n)]
+        deltas.append(_rate([rows_b[i] for i in idx], level) - _rate([rows_a[i] for i in idx], level))
+    deltas.sort()
+    return {
+        "delta": delta,
+        "lo": deltas[int((alpha / 2) * (n_resamples - 1))],
+        "hi": deltas[int((1 - alpha / 2) * (n_resamples - 1))],
+        "p_b_better": sum(d < 0 for d in deltas) / n_resamples,
+    }

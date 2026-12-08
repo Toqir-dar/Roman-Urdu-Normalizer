@@ -1,5 +1,21 @@
-"""Evaluation metrics (CER, WER, …)."""
+"""Evaluation metrics (CER, WER, bootstrap CIs, …)."""
 
-from src.eval.metrics import character_error_rate, corpus_cer, corpus_wer, word_error_rate
+from src.eval.metrics import (
+    bootstrap_ci,
+    character_error_rate,
+    corpus_cer,
+    corpus_wer,
+    paired_bootstrap,
+    sentence_counts,
+    word_error_rate,
+)
 
-__all__ = ["character_error_rate", "word_error_rate", "corpus_cer", "corpus_wer"]
+__all__ = [
+    "bootstrap_ci",
+    "character_error_rate",
+    "corpus_cer",
+    "corpus_wer",
+    "paired_bootstrap",
+    "sentence_counts",
+    "word_error_rate",
+]

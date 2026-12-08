@@ -1,8 +1,21 @@
-"""Hybrid normalizer: keep strong rule hits, LLM only on weak/unknown tokens."""
+"""Hybrid normalizer: keep trusted rule decisions, take the LLM only for weak/unknown tokens.
+
+Run-1 lesson (docs/module3_first_finetune_results.pdf): the old merge fell back to the *whole* LLM
+sentence whenever word counts differed (common on long Dakshina sentences and word splits) and
+then skeleton-snapped rare correct words to frequent wrong ones — worse than both rules and LLM.
+
+This version never uses LLM text outside the weak tokens:
+1. Align the rule output words with the LLM words (difflib on word lists).
+2. Inside each changed block, a weak token takes the aligned LLM word(s) only when the block
+   covers whole rule tokens and the counts line up (1:1, or 1:n for a split such as
+   `kardeya → kar diya`).
+3. Each LLM word must be a plausible respelling of the noisy word, else the rule output stays.
+"""
 
 from __future__ import annotations
 
-import re
+import copy
+import difflib
 import sys
 from pathlib import Path
 from typing import Any
@@ -13,7 +26,7 @@ if str(_DATASET_DIR) not in sys.path:
 
 import build_v4  # noqa: E402
 
-# Rule decisions that usually beat free-form LLM edits
+# Rule decisions that usually beat free-form LLM edits (kept for reference / analysis)
 TRUSTED_HOW = frozenset(
     {
         "curated",
@@ -28,75 +41,55 @@ TRUSTED_HOW = frozenset(
         "symbol",
     }
 )
-# Let the LLM propose a replacement (then lexicon-snap if possible)
+# Let the LLM propose a replacement for these
 WEAK_HOW = frozenset({"unknown", "elongation-unknown", "fuzzy"})
 
+MIN_WORD_SIMILARITY = 0.6  # LLM word vs noisy word, for words the rules do not know
+MAX_SPLIT_PARTS = 3
 
-def _word_tokens(token_dicts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [t for t in token_dicts if build_v4.is_word(t["noisy"])]
+
+def has_weak_tokens(rule_toks: list[dict[str, Any]]) -> bool:
+    return any(t.get("how") in WEAK_HOW and build_v4.is_word(t["noisy"]) for t in rule_toks)
 
 
 def _tokenize_words(text: str) -> list[str]:
     return [
-        text[a:b].lower()
-        for a, b in ((m.start(), m.end()) for m in build_v4.TOKEN_RE.finditer(text))
-        if build_v4.is_word(text[a:b])
+        m.group(0).lower()
+        for m in build_v4.TOKEN_RE.finditer(text)
+        if build_v4.is_word(m.group(0))
     ]
 
 
-def _best_skel(engine: Any, word: str) -> str | None:
-    """Closest canon/core word with the same consonant skeleton."""
-    w = (word or "").strip().lower()
-    if len(w) < 2:
+def _accept_word(engine: Any, noisy: str, llm_word: str) -> str | None:
+    """Return the form to use for a weak token, or None to keep the rule output."""
+    n = noisy.lower()
+    w = llm_word.lower()
+    if not w or w == n:
         return None
-    # High bar (e.g. ghari→ghar ~0.89) so we do not rewrite valid forms (jana↛jane ~0.75)
-    cands = [
-        c
-        for c in engine.skel.get(build_v4.skeleton(w), [])
-        if (c in engine.canon or engine.core[c] >= 20)
-        and build_v4.sim(w, c) >= 0.85
-    ]
-    if not cands:
-        return None
-    return max(cands, key=lambda c: (build_v4.sim(w, c), engine.core[c]))
-
-
-def _snap_word(engine: Any, word: str, *, noisy: str | None = None) -> str:
-    """Map an LLM/noisy word through lookup, fuzzy, then skeleton snap."""
-    w = (word or "").strip().lower()
-    if not w:
-        return w
     hit = engine.lookup(w)
     if hit is not None:
-        return hit[0]
-    if re.search(r"(.)\1{2,}", w):
-        for cand in (
-            build_v4.squash(w, 1),
-            build_v4.squash(w, 2),
-            re.sub(r"(.)\1+", r"\1", w),
-        ):
-            h = engine.lookup(cand)
-            if h:
-                return h[0]
-    fuzzy = engine.fuzzy(w)
-    if fuzzy:
-        return fuzzy
-    sk = _best_skel(engine, w)
-    if sk:
-        return sk
-    if noisy:
-        n = noisy.strip().lower()
-        if n and n != w:
-            hit_n = engine.lookup(n)
-            if hit_n is not None:
-                return hit_n[0]
-            fz_n = engine.fuzzy(n)
-            if fz_n:
-                return fz_n
-            sk_n = _best_skel(engine, n)
-            if sk_n:
-                return sk_n
-    return w
+        norm = hit[0]
+        # Known word: use its canonical spelling, if it is still a respelling of the input
+        if build_v4.sim(n, norm.replace(" ", "")) >= 0.5:
+            return norm
+        return None
+    if build_v4.sim(n, w) >= MIN_WORD_SIMILARITY:
+        return w
+    return None
+
+
+def _accept_split(engine: Any, noisy: str, parts: list[str]) -> str | None:
+    """Weak merged word (e.g. `kardeya`) → LLM split (`kar diya`)."""
+    if not 1 < len(parts) <= MAX_SPLIT_PARTS:
+        return None
+    joined = "".join(parts)
+    if build_v4.sim(noisy.lower(), joined) < MIN_WORD_SIMILARITY:
+        return None
+    out = []
+    for p in parts:
+        hit = engine.lookup(p)
+        out.append(hit[0] if hit is not None else p)
+    return " ".join(out)
 
 
 def merge_rules_llm(
@@ -104,55 +97,71 @@ def merge_rules_llm(
     *,
     engine: Any,
     llm_text: str,
+    rule_toks: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Merge rule tokens with an LLM hypothesis.
+    """Merge the rule tokens with an LLM hypothesis (see module docstring)."""
+    toks = copy.deepcopy(rule_toks if rule_toks is not None else engine.normalize(noisy_text))
 
-    - Trusted rule hits stay.
-    - Weak/unknown tokens take the aligned LLM word (lexicon-snapped).
-    - If word counts diverge, fall back to rules(llm_text) full-sentence snap.
-    """
-    rule_toks = engine.normalize(noisy_text)
-    weak = [
-        t
-        for t in rule_toks
-        if t.get("how") in WEAK_HOW and build_v4.is_word(t["noisy"])
-    ]
-
-    if not weak:
-        text = build_v4.render(noisy_text, rule_toks)
+    if not has_weak_tokens(toks) or not llm_text.strip():
         return {
             "noisy_text": noisy_text,
-            "normalized_text": text,
+            "normalized_text": build_v4.render(noisy_text, toks),
             "backend": "hybrid",
             "hybrid_mode": "rules_only",
-            "tokens": rule_toks,
+            "llm_tokens_used": 0,
+            "tokens": toks,
         }
+
+    # Flatten rule output to words, remembering which token produced each word
+    flat: list[str] = []
+    owner: list[int] = []
+    for k, t in enumerate(toks):
+        if not build_v4.is_word(t["noisy"]):
+            continue
+        for w in t["norm"].lower().split():
+            flat.append(w)
+            owner.append(k)
+    positions: dict[int, list[int]] = {}
+    for i, k in enumerate(owner):
+        positions.setdefault(k, []).append(i)
 
     llm_words = _tokenize_words(llm_text)
-    rule_words = _word_tokens(rule_toks)
-
-    if len(llm_words) == len(rule_words):
-        for tok, llm_w in zip(rule_words, llm_words):
-            if tok.get("how") in WEAK_HOW:
-                snapped = _snap_word(engine, llm_w, noisy=tok.get("noisy"))
-                tok["norm"] = snapped
+    matcher = difflib.SequenceMatcher(None, flat, llm_words, autojunk=False)
+    used = 0
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag != "replace":
+            continue  # equal: LLM agrees; delete/insert: never trust dropped/added words
+        owners = list(dict.fromkeys(owner[i1:i2]))
+        # the block must cover each owner token completely
+        if any(not all(i1 <= p < i2 for p in positions[k]) for k in owners):
+            continue
+        if not any(toks[k].get("how") in WEAK_HOW for k in owners):
+            continue
+        span = llm_words[j1:j2]
+        if len(owners) == len(span):
+            pairs = list(zip(owners, [[w] for w in span]))
+        elif len(owners) == 1:
+            pairs = [(owners[0], span)]
+        else:
+            continue
+        for k, parts in pairs:
+            tok = toks[k]
+            if tok.get("how") not in WEAK_HOW:
+                continue
+            if len(parts) == 1:
+                new = _accept_word(engine, tok["noisy"], parts[0])
+            else:
+                new = _accept_split(engine, tok["noisy"], parts)
+            if new is not None and new != tok["norm"]:
+                tok["norm"] = new
                 tok["how"] = "hybrid-llm"
-        text = build_v4.render(noisy_text, rule_toks)
-        return {
-            "noisy_text": noisy_text,
-            "normalized_text": text,
-            "backend": "hybrid",
-            "hybrid_mode": "token_merge",
-            "tokens": rule_toks,
-        }
+                used += 1
 
-    # Length mismatch: LLM sentence + full rules pass (kills many invented spellings)
-    snapped_toks = engine.normalize(llm_text)
-    text = build_v4.render(llm_text, snapped_toks)
     return {
         "noisy_text": noisy_text,
-        "normalized_text": text,
+        "normalized_text": build_v4.render(noisy_text, toks),
         "backend": "hybrid",
-        "hybrid_mode": "llm_then_rules",
-        "tokens": snapped_toks,
+        "hybrid_mode": "token_merge",
+        "llm_tokens_used": used,
+        "tokens": toks,
     }
