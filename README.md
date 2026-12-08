@@ -8,25 +8,44 @@ keep English in code-mixed text, later transliterate to Urdu and measure sentime
 ## Layout
 
 ```text
-dataset/          # v4 gold data + build engine (do not rewrite for model work)
-src/              # application code (Module 1+ foundation)
-  data/           # load splits, export SFT
-  rules/          # rule baseline
-  eval/           # CER / WER
-  lid/            # Module 4
-  model/          # Module 3+
-  confidence/     # Module 5
+dataset/                 # v4 gold data + build engine
+src/                     # application code
+  data/                  # load splits, export SFT
+  rules/                 # rule baseline
+  eval/                  # CER / WER
+  model/                 # LoRA normalize, guard, hybrid
+  lid/                   # Module 4
+  confidence/            # Module 5
   pipeline.py
-scripts/          # thin CLIs
-configs/          # yaml hyperparameters
-data/sft/         # exported instruction pairs (after export_sft)
-notebooks/        # explore data (not source of truth)
-docs/             # plan PDF, methodology figure, Module 2 notes
+scripts/                 # thin CLIs (train / eval / infer / export)
+configs/                 # yaml hyperparameters
+data/sft/                # exported instruction pairs
+notebooks/               # explore + Kaggle/Colab train/eval (07, 08)
+docs/                    # plan, Module 2/3 notes, results PDF
+results/eval/run1|run2/  # eval summaries, preds, error reports
+adapters/                # local LoRA weights (gitignored)
+external_raw/            # original source CSVs
 ```
 
-## Quick start (Module 1 — Person 1)
+## Quick start
 
-- Abrar Ali
-- Sharjeel Anjum
-- Mian Ahmad Mehmood
-- Toqir Dar
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+pip install -r requirements-ml.txt
+
+# Rule baseline
+python scripts/eval_rules.py
+
+# Export SFT pairs
+python scripts/export_sft.py
+
+# Infer with run2 adapter (after unzipping into adapters/)
+python scripts/infer_normalize.py "mujhy kl ghr jana h" --adapter adapters/normalize_qwen15_run2
+
+# Full eval
+python scripts/eval_normalize.py --backend all --adapter adapters/normalize_qwen15_run2 --run-name run2
+```
+
+Train / eval on GPU: `notebooks/07_colab_train_lora.ipynb`, `notebooks/08_kaggle_eval_lora.ipynb`.
+Methodology notes: `docs/module3_lora.md`.

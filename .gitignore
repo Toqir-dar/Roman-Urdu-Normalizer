@@ -11,6 +11,7 @@ venv/
 Thumbs.db
 .idea/
 .vscode/
+.cursor/
 
 # Local run artifacts
 .out/
@@ -19,7 +20,13 @@ out/
 .env
 checkpoints/
 adapters/
+adapter_parts/
 wandb/
 runs/
 hf_cache/
 .cache/
+.cache_qwen/
+
+# Large join/download leftovers
+*.zip
+normalize_qwen15_run2_adapter.zip
