@@ -250,6 +250,7 @@ def main() -> None:
         "greater_is_better": False,
         "bf16": use_bf16,
         "fp16": False,  # GradScaler + 4-bit on T4 failed in run 1
+        "gradient_checkpointing": grad_ckpt,
         "report_to": "none",
         "seed": seed,
         "remove_unused_columns": False,
