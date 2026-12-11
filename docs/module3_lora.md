@@ -2,6 +2,10 @@
 
 Fine-tune **Qwen2.5-1.5B-Instruct** with **QLoRA** so noisy Roman Urdu → project spelling.
 
+**FROZEN on `main`:** adapter `adapters/normalize_qwen15_run2`, eval `results/eval/run2/`,
+default backend `hybrid` in `configs/default.yaml`. Short results:
+[`module3_results.md`](module3_results.md) · PDF [`module3_results.pdf`](module3_results.pdf).
+
 This machine may have **no GPU**. Train on **Kaggle** / **Colab** (T4) or any CUDA box.
 
 ## Run 1 (done) — what went wrong

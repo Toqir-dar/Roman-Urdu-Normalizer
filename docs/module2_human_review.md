@@ -65,4 +65,5 @@ For each row:
 
 - [x] 40 rows have `human_status` filled (Toqir Dar — all `ok`)  
 - [x] `score_human_review.py`: **40/40 = 100%** agreement; no merges into `social_test_gold.tsv`  
+- [x] Agreement write-up: [`module2_agreement.md`](module2_agreement.md)  
 - [x] [`docs/related_work.md`](related_work.md) ready for the report  

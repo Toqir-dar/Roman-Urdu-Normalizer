@@ -1,10 +1,10 @@
-"""Module 3 first fine-tune results PDF."""
+"""Module 3 frozen (run2) results PDF."""
 from pathlib import Path
 
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
-OUT = Path(__file__).resolve().parents[1] / "docs" / "module3_first_finetune_results.pdf"
+OUT = Path(__file__).resolve().parents[1] / "docs" / "module3_results.pdf"
 
 
 class Report(FPDF):
@@ -13,7 +13,7 @@ class Report(FPDF):
             return
         self.set_font("Helvetica", "I", 9)
         self.set_text_color(90, 90, 90)
-        self.cell(0, 8, "Group 3 - Roman Urdu Normalizer / Module 3 Fine-Tune Results", align="L")
+        self.cell(0, 8, "Group 3 - Roman Urdu Normalizer / Module 3 Results (run2)", align="L")
         self.ln(12)
 
     def footer(self) -> None:
@@ -49,27 +49,21 @@ class Report(FPDF):
         self.set_text_color(40, 40, 40)
         self._text(5.5, f"- {text}")
 
-    def mono(self, text: str) -> None:
-        self.set_font("Courier", "", 9)
-        self.set_text_color(40, 40, 40)
-        self._text(5, text)
-
     def table(self, headers: list[str], rows: list[list[str]], col_widths: list[float]) -> None:
-        self.set_font("Helvetica", "B", 9)
+        self.set_font("Helvetica", "B", 8)
         self.set_fill_color(230, 230, 230)
         self.set_x(self.l_margin)
         for h, w in zip(headers, col_widths):
             self.cell(w, 7, h, border=1, fill=True, align="C")
         self.ln()
-        self.set_font("Helvetica", "", 9)
+        self.set_font("Helvetica", "", 8)
         for i, row in enumerate(rows):
             fill = i % 2 == 1
             if fill:
                 self.set_fill_color(245, 245, 245)
             self.set_x(self.l_margin)
             for val, w in zip(row, col_widths):
-                align = "C" if w < 35 else "L"
-                self.cell(w, 6.5, val, border=1, fill=fill, align=align)
+                self.cell(w, 6.5, val, border=1, fill=fill, align="C")
             self.ln()
         self.ln(2)
 
@@ -83,79 +77,49 @@ def main() -> None:
     pdf.h1("Group 3 - Roman Urdu Normalizer")
     pdf.set_font("Helvetica", "B", 13)
     pdf.set_text_color(20, 20, 20)
-    pdf._text(7, "Module 3: First QLoRA Fine-Tuning Results")
+    pdf._text(7, "Module 3: Frozen QLoRA Results (run2)")
     pdf.ln(2)
     pdf.body(
-        "Person 3 deliverable: fine-tune Qwen2.5-1.5B-Instruct with QLoRA for noisy "
-        "Roman Urdu normalization, then compare against the rule-based baseline."
+        "Canonical fine-tune: Qwen2.5-1.5B-Instruct + QLoRA adapter "
+        "adapters/normalize_qwen15_run2. Default product backend: hybrid. "
+        "Eval uses all rows with 95% bootstrap CIs (results/eval/run2)."
     )
 
-    pdf.h2("1. Training setup")
-    pdf.bullet("Base model: Qwen/Qwen2.5-1.5B-Instruct")
-    pdf.bullet("Method: QLoRA (4-bit base load, LoRA adapters)")
-    pdf.bullet("LoRA rank / alpha / dropout: 32 / 64 / 0.1")
-    pdf.bullet("Learning rate: 2e-4 | Epochs: 3")
-    pdf.bullet("Train / dev rows: 40,663 / 4,831")
-    pdf.bullet("Hardware: Kaggle GPU T4 | Runtime: ~7.4 hours")
-    pdf.bullet("AMP: off (fp32 trainable weights; T4-safe)")
-    pdf.bullet("Output adapter: adapters/normalize_qwen15")
-    pdf.bullet("Kaggle dataset: toqir123/normalized-qwen")
+    pdf.h2("1. Frozen setup")
+    pdf.bullet("Base: Qwen/Qwen2.5-1.5B-Instruct | QLoRA rank/alpha/dropout 32/64/0.1")
+    pdf.bullet("Train mix: capped templated + social gold + limited silver + Dakshina x2 + noise aug")
+    pdf.bullet("Loss: answer-only | LR 1e-4 | early stopping | T4-safe batch 4 + grad checkpoint")
+    pdf.bullet("Adapter: adapters/normalize_qwen15_run2 (frozen on main)")
+    pdf.bullet("Backends: rules | llm | guarded (~noop) | hybrid")
 
-    pdf.h2("2. Training notes")
-    pdf.body(
-        "Full SFT run (SMOKE=False) for about 7,626 optimizer steps. "
-        "Approximate eval_loss by epoch was ~0.74 / 0.72 / 0.75. "
-        "Checkpoints were saved at steps 2542, 5084, and 7626; inference uses the final adapter."
-    )
-
-    pdf.h2("3. Smoke inference")
-    pdf.body("Example sentence used for a quick qualitative check:")
-    pdf.mono("noisy : mujhy kl ghr jana h")
-    pdf.mono("gold  : mujhe kal ghar jana hai")
-    pdf.mono("rules : mujhe kal ghr jana hai")
-    pdf.mono("llm   : mujhe kal ghari jana hai")
-    pdf.ln(1)
-    pdf.body("The LLM over-corrected ghr to ghari instead of ghar.")
-
-    pdf.h2("4. Primary evaluation (n = 100 per split)")
-    pdf.body("Rules vs LoRA LLM on held-out social and real test slices.")
+    pdf.h2("2. Primary results (full splits)")
     pdf.table(
-        ["Split", "Backend", "n", "CER", "WER"],
+        ["Split", "Backend", "n", "CER", "WER", "P(WER>rules)"],
         [
-            ["test_social", "rules", "100", "0.0281", "0.0948"],
-            ["test_social", "llm", "100", "0.0380", "0.1333"],
-            ["test_real", "rules", "100", "0.0588", "0.1922"],
-            ["test_real", "llm", "100", "0.0828", "0.1761"],
+            ["test_social", "rules", "297", "0.0305", "0.1041", "-"],
+            ["test_social", "llm", "297", "0.0533", "0.1679", "0.00"],
+            ["test_social", "hybrid", "297", "0.0412", "0.1363", "0.00"],
+            ["test_real", "rules", "394", "0.0546", "0.1872", "-"],
+            ["test_real", "llm", "394", "0.0533", "0.1400", "1.00"],
+            ["test_real", "hybrid", "394", "0.0554", "0.1676", "1.00"],
+            ["test_social_uci", "rules", "186", "0.0619", "0.2255", "-"],
+            ["test_social_uci", "llm", "186", "0.0657", "0.2151", "0.88"],
+            ["test_social_uci", "hybrid", "186", "0.0662", "0.2177", "0.90"],
         ],
-        [38, 28, 18, 28, 28],
+        [32, 22, 14, 22, 22, 30],
     )
 
-    pdf.h2("5. Hybrid ablation (n = 100)")
-    pdf.body(
-        "Hybrid keeps trusted rule decisions and asks the LLM only for unknown/weak "
-        "tokens, then lexicon-snaps. It did not beat the rules baseline."
-    )
-    pdf.table(
-        ["Split", "Backend", "n", "CER", "WER"],
-        [
-            ["test_social", "hybrid", "100", "0.0352", "0.1349"],
-            ["test_real", "hybrid", "100", "0.0918", "0.2388"],
-        ],
-        [38, 28, 18, 28, 28],
-    )
+    pdf.h2("3. Verdict")
+    pdf.bullet("test_real (primary gold): llm beats rules on WER (P=1.0); CER slightly better.")
+    pdf.bullet("test_social: rules remain best; hybrid improves over raw llm but not over rules.")
+    pdf.bullet("Default backend hybrid for mixed text; prefer llm on real, rules on social.")
+    pdf.bullet("Module 2 human audit: 40/40 = 100% agreement with Claude social gold sample.")
 
-    pdf.h2("6. Verdict")
-    pdf.bullet("Rules remain best on CER for both splits.")
-    pdf.bullet("LLM is competitive; slightly better WER on test_real (0.176 vs 0.192).")
-    pdf.bullet("Hybrid did not beat rules and worsened test_real.")
-    pdf.bullet(
-        "First fine-tune is a valid Module 3 deliverable, not a CER win over the strong rules baseline."
-    )
-
-    pdf.h2("7. Recommended next steps")
-    pdf.bullet("Keep rules as the primary normalizer in reports; show LLM as ablation.")
-    pdf.bullet("Optional: retrain on rule-failure rows, or use strict LLM-accept filtering.")
-    pdf.bullet("Continue Modules 4-7: word-level LID, confidence/ECE, transliteration, downstream F1.")
+    pdf.h2("4. Next modules")
+    pdf.bullet("Module 4 word LID (UR/EN/NE)")
+    pdf.bullet("Module 5 confidence / abstain using mean_logprob")
+    pdf.bullet("Module 6 transliteration to Urdu script")
+    pdf.bullet("Module 7 downstream sentiment F1")
 
     pdf.ln(6)
     pdf.set_font("Helvetica", "I", 9)
@@ -163,7 +127,7 @@ def main() -> None:
     pdf._text(
         5,
         "Group 3: Abrar Ali, Sharjeel Anjum, Mian Ahmad Mehmood, Toqir Dar. "
-        "Results from branch Testing / Kaggle eval notebook 08.",
+        "See also docs/module3_results.md and results/eval/run2/summary.md.",
     )
 
     pdf.output(str(OUT))

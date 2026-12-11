@@ -1,10 +1,10 @@
 """Normalize one sentence with the LoRA adapter (falls back to rules if missing).
 
 Usage:
-  python scripts/infer_normalize.py "mujhy kl ghr jana h"
-  python scripts/infer_normalize.py "mujhy kl ghr jana h" --adapter adapters/normalize_qwen15
+  python scripts/infer_normalize.py "mujhy kl ghr jana h"              # hybrid (config default)
+  python scripts/infer_normalize.py "mujhy kl ghr jana h" --backend llm
   python scripts/infer_normalize.py "mujhy kl ghr jana h" --backend rules
-  python scripts/infer_normalize.py "mujhy kl ghr jana h" --backend guarded   # LLM + accept check
+  python scripts/infer_normalize.py "mujhy kl ghr jana h" --backend guarded
 """
 
 from __future__ import annotations
@@ -25,23 +25,27 @@ from src.pipeline import NormalizerPipeline
 def main() -> None:
     parser = argparse.ArgumentParser(description="Normalize with LLM LoRA or rules")
     parser.add_argument("text", help="Noisy Roman Urdu text")
-    parser.add_argument("--backend", choices=("llm", "guarded", "rules", "hybrid"), default="llm")
+    parser.add_argument(
+        "--backend",
+        choices=("llm", "guarded", "rules", "hybrid"),
+        default=None,
+        help="Default: normalize.backend from config (hybrid)",
+    )
     parser.add_argument("--adapter", type=Path, default=None)
     parser.add_argument("--config", type=Path, default=ROOT / "configs" / "default.yaml")
     args = parser.parse_args()
 
-    adapter = args.adapter
-    if adapter is None and args.backend in ("llm", "guarded", "hybrid"):
-        with args.config.open(encoding="utf-8") as f:
-            cfg = yaml.safe_load(f) or {}
-        ncfg = cfg.get("normalize") or {}
-        adapter = ROOT / ncfg.get("adapter_dir", "adapters/normalize_qwen15")
-
-    guard_cfg = None
     with args.config.open(encoding="utf-8") as f:
-        guard_cfg = (yaml.safe_load(f) or {}).get("guard")
+        cfg = yaml.safe_load(f) or {}
+    ncfg = cfg.get("normalize") or {}
+    backend = args.backend or str(ncfg.get("backend", "hybrid"))
+    adapter = args.adapter
+    if adapter is None and backend in ("llm", "guarded", "hybrid"):
+        adapter = ROOT / ncfg.get("adapter_dir", "adapters/normalize_qwen15_run2")
+
+    guard_cfg = cfg.get("guard")
     try:
-        pipe = NormalizerPipeline(backend=args.backend, adapter_dir=adapter, guard_config=guard_cfg)
+        pipe = NormalizerPipeline(backend=backend, adapter_dir=adapter, guard_config=guard_cfg)
     except FileNotFoundError as exc:
         raise SystemExit(str(exc)) from exc
     except ImportError as exc:
@@ -50,7 +54,7 @@ def main() -> None:
     result = pipe.normalize(args.text)
     print("noisy :", result["noisy_text"])
     print("norm  :", result["normalized_text"])
-    print("backend:", result.get("backend", args.backend))
+    print("backend:", result.get("backend", backend))
     if "guard_reason" in result:
         print("guard :", "accepted" if result["guard_accepted"] else f"rejected ({result['guard_reason']}) -> rules")
         print("llm   :", result["llm_text"])

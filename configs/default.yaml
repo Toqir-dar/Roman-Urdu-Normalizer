@@ -5,10 +5,12 @@ paths:
   v4_dir: dataset/data/v4
   sft_dir: data/sft
 
+# Module 3 FROZEN (run2). Do not retune without a new run-name.
+# Backend guidance: social → rules (or hybrid); Dakshina/real → llm; mixed default → hybrid.
 normalize:
-  backend: rules   # rules | llm | guarded | hybrid
+  backend: hybrid   # rules | llm | guarded | hybrid
   model_name: Qwen/Qwen2.5-1.5B-Instruct
-  adapter_dir: adapters/normalize_qwen15_run2   # run 1: adapters/normalize_qwen15
+  adapter_dir: adapters/normalize_qwen15_run2   # frozen; run1 was adapters/normalize_qwen15
   load_in_4bit: true
   lora_rank: 32
   lora_alpha: 64
