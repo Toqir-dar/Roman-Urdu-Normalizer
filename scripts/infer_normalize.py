@@ -44,8 +44,15 @@ def main() -> None:
         adapter = ROOT / ncfg.get("adapter_dir", "adapters/normalize_qwen15_run2")
 
     guard_cfg = cfg.get("guard")
+    lid_cfg = cfg.get("lid") or {}
+    protect = bool(lid_cfg.get("protect_en_ne", lid_cfg.get("enabled", False)))
     try:
-        pipe = NormalizerPipeline(backend=backend, adapter_dir=adapter, guard_config=guard_cfg)
+        pipe = NormalizerPipeline(
+            backend=backend,
+            adapter_dir=adapter,
+            guard_config=guard_cfg,
+            protect_en_ne=protect,
+        )
     except FileNotFoundError as exc:
         raise SystemExit(str(exc)) from exc
     except ImportError as exc:
@@ -58,6 +65,11 @@ def main() -> None:
     if "guard_reason" in result:
         print("guard :", "accepted" if result["guard_accepted"] else f"rejected ({result['guard_reason']}) -> rules")
         print("llm   :", result["llm_text"])
+    if result.get("lid_protect"):
+        tags = " ".join(f"{t['word']}/{t['lang']}" for t in result.get("lid", []) if t["lang"] != "OTH")
+        print("lid   :", tags)
+        if result.get("normalized_before_lid") != result["normalized_text"]:
+            print("preLID:", result["normalized_before_lid"])
 
 
 if __name__ == "__main__":

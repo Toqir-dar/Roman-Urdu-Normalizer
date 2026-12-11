@@ -69,6 +69,11 @@ guard:
 confidence:
   threshold: 0.5
 
+# Module 4 — word LID (UR/EN/NE/OTH). protect_en_ne restores EN/NE after normalize.
+lid:
+  enabled: true
+  protect_en_ne: true
+
 eval:
   splits:
     - test_social

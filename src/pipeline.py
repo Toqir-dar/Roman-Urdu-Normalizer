@@ -19,7 +19,12 @@ BACKENDS = ("rules", "llm", "guarded", "hybrid")
 
 
 class NormalizerPipeline:
-    """Orchestrates rules, LoRA LLM, guarded LLM, or hybrid (rules + LLM on unknowns)."""
+    """Orchestrates rules, LoRA LLM, guarded LLM, or hybrid (rules + LLM on unknowns).
+
+    Optional Module 4 LID: when ``protect_en_ne=True``, English and name tokens
+    tagged on the *noisy* side are restored after normalization so the LLM/rules
+    cannot rewrite ``movie`` / ``Nawaz`` into Urdu-looking spellings.
+    """
 
     def __init__(
         self,
@@ -31,12 +36,19 @@ class NormalizerPipeline:
         load_in_4bit: bool = True,
         guard_config: dict | None = None,
         llm: Any = None,
+        protect_en_ne: bool = False,
     ) -> None:
         if backend not in BACKENDS:
             raise ValueError(f"Unknown backend: {backend}")
         self.backend = backend
         self._rules: RuleNormalizer | None = None
         self._llm = llm
+        self.protect_en_ne = protect_en_ne
+        self._lid = None
+        if protect_en_ne:
+            from src.lid.classifier import WordLanguageIdentifier
+
+            self._lid = WordLanguageIdentifier()
 
         from src.model.guard import GuardConfig
 
@@ -74,15 +86,32 @@ class NormalizerPipeline:
                 out = self._rules.normalize(text)
                 out["backend"] = "rules"
                 outs.append(out)
-            return outs
+        elif self.backend == "llm":
+            outs = [self._llm_dict(r) for r in self._llm.normalize_batch(noisy_texts)]
+        elif self.backend == "guarded":
+            outs = self._guarded_batch(noisy_texts)
+        else:
+            outs = self._hybrid_batch(noisy_texts)
+        if self.protect_en_ne:
+            outs = [self._apply_lid_protect(o) for o in outs]
+        return outs
 
-        if self.backend == "llm":
-            return [self._llm_dict(r) for r in self._llm.normalize_batch(noisy_texts)]
+    def _apply_lid_protect(self, out: dict[str, Any]) -> dict[str, Any]:
+        from src.lid.protect import protect_en_ne
 
-        if self.backend == "guarded":
-            return self._guarded_batch(noisy_texts)
-
-        return self._hybrid_batch(noisy_texts)
+        assert self._lid is not None
+        protected, preds = protect_en_ne(
+            out["noisy_text"], out["normalized_text"], lid=self._lid
+        )
+        out = dict(out)
+        out["normalized_before_lid"] = out["normalized_text"]
+        out["normalized_text"] = protected
+        out["lid"] = [
+            {"word": p.word, "lang": p.lang, "probability": p.probability, "how": p.how}
+            for p in preds
+        ]
+        out["lid_protect"] = True
+        return out
 
     # ------------------------------------------------------------------ backends
     @staticmethod

@@ -20,7 +20,7 @@ src/                     # application code
   rules/                 # rule baseline
   eval/                  # CER / WER
   model/                 # LoRA normalize, guard, hybrid
-  lid/                   # Module 4
+  lid/                   # Module 4 word LID (UR/EN/NE)
   confidence/            # Module 5
   pipeline.py
 scripts/                 # thin CLIs (train / eval / infer / export)
@@ -55,7 +55,11 @@ python scripts/eval_normalize.py --backend all --adapter adapters/normalize_qwen
 
 # Module 2 agreement
 python scripts/score_human_review.py
+
+# Module 4 word LID
+python scripts/lid_example.py "please Nawaz movie dekhni hai"
+python scripts/eval_lid.py
 ```
 
 Train / eval on GPU: `notebooks/07_colab_train_lora.ipynb`, `notebooks/08_kaggle_eval_lora.ipynb`.  
-Methodology: `docs/module3_lora.md` · Results: `docs/module3_results.md`.
+Methodology: `docs/module3_lora.md` · Results: `docs/module3_results.md` · LID: `docs/module4_lid.md`.
