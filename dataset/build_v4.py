@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
-"""Build the Roman Urdu normalization dataset v4 from the raw sources (full rebuild).
+"""Build the Roman Urdu normalization dataset v4 (engine + CLI).
 
-    python build_v4.py build      # everything -> data/v4/ (+ annotation/social_test_sheet.tsv on first run)
-    python build_v4.py review     # type-level review lists for the social normalizer -> annotation/review_*.tsv
-    python audit_v4.py            # generalization report for the v4 test sets
+Guided view (preferred for reading):  notebooks/04_build_dataset.ipynb
+Maps / lexicons view:                 notebooks/05_resources_and_maps.ipynb
 
-Sources
-  ../external_raw/dataset.csv             74,860 (noisy, normalized) pairs: a templated part and a real social part
-  ../external_raw/Roman Urdu DataSet.csv  UCI Roman Urdu corpus (Sharf & Rahman 2018): real comments + sentiment
-  sources/dakshina_*.jsonl                Google Dakshina real sentences (cleaned) with Urdu script
-  sources/uci_test_draft.jsonl            186 UCI comments with drafted gold
-  sources/lexicon_dakshina.tsv            Dakshina-derived spelling lexicon with Urdu script
-  annotation/social_test_*.tsv            the hand-checked social test sample and its gold
+CLI (same engine):
+    python build_v4.py build
+    python build_v4.py review
 
 Standard library only. Deterministic (SEED).
 """
+
 import argparse
 import csv
 import difflib
@@ -287,7 +283,8 @@ class Normalizer:
                 return w, True
             if w == "may" and prev_tok is not None and prev_tok[:1].isdigit():
                 return "may", False                       # 9 may (the month)
-            if w == "ma" and nxt in ("baap", "ki", "ka", "ke", "ko"):
+            if w == "ma" and nxt in ("baap", "ki", "ka", "ke", "ko", "behen", "behin", "bhen", "bhai",
+                                     "beti", "bete", "beta", "bache", "bachay", "bacche", "jaan"):
                 return "maa", True
             if clause_start or prev in R.CONJ_START:
                 return "main", True

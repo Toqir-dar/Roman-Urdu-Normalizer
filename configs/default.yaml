@@ -1,0 +1,76 @@
+# Module 1+ config — paths and hyperparameters live here, not in code.
+# Run 2 settings (see docs/module3_lora.md "Run 2"); run-1 values in comments.
+
+paths:
+  v4_dir: dataset/data/v4
+  sft_dir: data/sft
+
+normalize:
+  backend: rules   # rules | llm | guarded | hybrid
+  model_name: Qwen/Qwen2.5-1.5B-Instruct
+  adapter_dir: adapters/normalize_qwen15_run2   # run 1: adapters/normalize_qwen15
+  load_in_4bit: true
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  lora_target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  learning_rate: 0.0001          # run 1: 2e-4
+  num_epochs: 2                  # run 1: 3 (eval_loss rose in epoch 3)
+  warmup_ratio: 0.03
+  max_seq_length: 384            # longest train pair is ~300 tokens; longer pairs are skipped, not cut
+  per_device_train_batch_size: 4 # T4 OOM at 8; keep effective batch 16 via accum
+  gradient_accumulation_steps: 4
+  per_device_eval_batch_size: 8
+  eval_steps: 250                # run 1: once per epoch
+  save_steps: 250
+  logging_steps: 25
+  early_stopping_patience: 4     # evals without dev-loss improvement before stopping
+  gradient_checkpointing: true   # required on T4 with max_seq 384 + LoRA on MLP modules
+  answer_only_loss: true         # run 1: false (loss on system prompt + input + answer)
+  # inference
+  max_new_tokens: 256            # hard cap; per batch the limit is ~1.5× input tokens + 16 (run 1: fixed 128)
+  eval_batch_size: 16
+
+sft:
+  seed: 2026
+  mix:
+    templated_cap: 6000          # run 1: all 27,594
+    include_social_gold: true
+    silver_cap: 1500             # run 1: 35% sample ≈ 4,518; silver labels are rule output with unknowns
+    dakshina_repeat: 2           # run 1: 1
+    augment_count: 5000          # run 1: 0 — noise injected into clean real train sentences
+    dev_sources: [social_new, dakshina]   # checkpoint selection on real data only (run 1: full dev, 71% templated)
+    dev_max_rows: null
+  augment:
+    word_noise_prob: 0.40
+    char_noise_prob: 0.06
+    merge_prob: 0.50
+    capitalize_prob_social: 0.10
+    capitalize_prob_dakshina: 0.80
+
+# Accept check for backend=guarded (src/model/guard.py); calibrated on gold vs noisy
+guard:
+  min_char_similarity: 0.65
+  max_words_dropped: 1
+  max_drop_fraction: 0.10
+  max_words_added: 2
+  max_add_fraction: 0.30
+  reject_on_token_limit: true
+
+confidence:
+  threshold: 0.5
+
+eval:
+  splits:
+    - test_social
+    - test_real
+    - test_social_uci
+    - test_synth_iid
+    - test_synth_ood

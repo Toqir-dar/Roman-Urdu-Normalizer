@@ -1,9 +1,11 @@
-"""Hand-written resources for the v4 Roman Urdu normalization dataset (build_v4.py).
+"""Hand-written resources for the v4 normalizer (imported by build_v4.py).
 
-v4 conventions follow the spellings of the large templated part of external_raw/dataset.csv (nahi, mein, main,
-hoon, yeh, woh, to, ke, kya / kiya, bohat, acha, hai, hain), because that is where most of the clean gold comes from.
-Earlier versions (v2 / v3) used nahin, toh, keh; those are remapped with CONVENTION below.
+Browse in a notebook: notebooks/05_resources_and_maps.ipynb
+
+v4 conventions follow the templated gold spellings (nahi, mein/main, hoon, yeh, woh, to, ke, …).
+Older forms (nahin, toh, keh) are remapped via CONVENTION.
 """
+
 
 # ------------------------------------------------------------------ canonical spelling conventions
 # old canonical -> v4 canonical, applied to every gold token from every source (Dakshina, UCI draft, lexicon)
@@ -297,6 +299,12 @@ SPLIT_MAP = {
     "isliay": "is liye", "ismay": "is mein", "ismein": "is mein", "isme": "is mein", "usme": "us mein",
     "usmein": "us mein", "jisme": "jis mein", "sunky": "sun ke", "sunke": "sun ke", "dekhke": "dekh ke",
     "dekhky": "dekh ke", "jaake": "ja ke", "aake": "aa ke", "mujhse": "mujh se", "tumse": "tum se",
+    "dekhkr": "dekh kar", "dekhekar": "dekh kar", "ajaonga": "aa jaunga", "ajaunga": "aa jaunga",
+    "ajaongi": "aa jaungi", "ajaungi": "aa jaungi", "karonga": "karunga", "karongi": "karungi",
+    "kardeta": "kar deta", "kardeti": "kar deti", "kardete": "kar dete", "haiap": "hai aap",
+    "haiapko": "hai aapko", "hyapko": "hai aapko", "jinhone": "jinhon ne", "unhone": "unhon ne",
+    "inhone": "inhon ne", "khakar": "kha kar", "jakar": "ja kar", "akar": "aa kar",
+    "humse": "hum se", "aplog": "aap log", "ispay": "is pe", "ismein": "is mein",
 }
 
 # tokens kept exactly as written (laughter, interjections, Punjabi markers, abbreviations)
@@ -314,7 +322,9 @@ ap tum isko usko ise use is us yeh ye yai woh wo kal aaj abhi bilkul sirf bas ho
 karungi jaunga jaungi chahta chahti sochta sochti samajhta samajhti""".split())
 VERB_AUX = set("""hota hoti hote raha rahi rahe gaya gayi gaye sakta sakti sakte chahiye hua hui hue karta karti
 karte jata jati jate diya liya kiya mila mili mile laga lagi lage lagta lagti lagte aata aati aate tha thi the
-chuka chuki chuke deta deti dete leta leti lete rakha rakhi""".split())
+chuka chuki chuke deta deti dete leta leti lete rakha rakhi karna karni karne hona honi hone jana jani jane
+dena deni dene lena leni lene banana banani aana aani rehna rehni kehna kehni dekhna dekhni sunna sunni
+samajhna bolna bolni likhna likhni""".split())
 HI_PREV = set("""bohat bohot bht bhot bahut buhat itna itni itne kitna kitni yeh ye yai woh wo wahi yahi ab abhi tab aise waise ek sirf aap ap tum main hum mujhe usi isi aaj
 kal jab apni apne apna mera meri mere""".split())
 NEW_CLAUSE = set("""ke k ky kay keh aur or lekin magar jo to tou kyunki na ya yar yaar bhai sir ji jab agar phir ab

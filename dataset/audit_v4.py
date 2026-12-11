@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""How much does each v4 test set test generalization? -> data/v4/generalization_report.json + a markdown table.
+"""Generalization audit for v4 test sets → data/v4/generalization_report.json.
 
-For every evaluation set: how much of it is unseen in train (gold words, noisy spellings, exact corrections,
-English words, names, sentence frames), and WER/CER of two reference systems:
-  * unchanged   - the input copied to the output
-  * dictionary  - most frequent train correction per noisy word, then the train-safe lexicon
+Guided view (preferred for reading): notebooks/06_audit_full.ipynb
+
+CLI: python audit_v4.py
+
+Reports unseen rates + WER for unchanged vs train-dictionary baselines.
 Standard library only.
 """
+
 import csv
 import json
 import os

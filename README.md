@@ -1,27 +1,51 @@
-# Roman Urdu Normalizer — dataset
+# Roman Urdu Normalizer
 
-A dataset for normalizing noisy Roman Urdu (chat spelling, typos, stretched words) to one standard spelling,
-e.g. `mujhy kl ghr jana h` → `mujhe kal ghar jana hai`.
+Normalize noisy Roman Urdu (`mujhy kl ghr jana h` → `mujhe kal ghar jana hai`),
+keep English in code-mixed text, later transliterate to Urdu and measure sentiment gains.
 
-- **Generated data:** [`dataset/data/v4/`](dataset/data/v4/) — start with `golden_pairs.csv` (68,166 noisy → normalized
-  pairs) and read [`dataset/data/v4/README.md`](dataset/data/v4/README.md) for splits, conventions and known limits.
-- **Inputs:** [`external_raw/`](external_raw/) (`dataset.csv`, UCI `Roman Urdu DataSet.csv`) and `dataset/sources/`.
-- **Rebuild:** `cd dataset && python build_v4.py build && python audit_v4.py` (Python 3, standard library only).
+**Group 3:** Abrar Ali · Sharjeel Anjum · Mian Ahmad Mehmood · Toqir Dar
 
-| Split | Sentences |
-|---|---|
-| train | 48,703 |
-| dev | 4,831 |
-| test_social (real comments, reviewed) | 297 |
-| test_social_uci | 186 |
-| test_real (Dakshina) | 394 |
-| test_synth_iid | 2,000 |
-| test_synth_ood | 11,755 |
+## Layout
 
-The real-comment test gold was reviewed by an AI assistant and has not yet been checked by a human annotator.
+```text
+dataset/                 # v4 gold data + build engine
+src/                     # application code
+  data/                  # load splits, export SFT
+  rules/                 # rule baseline
+  eval/                  # CER / WER
+  model/                 # LoRA normalize, guard, hybrid
+  lid/                   # Module 4
+  confidence/            # Module 5
+  pipeline.py
+scripts/                 # thin CLIs (train / eval / infer / export)
+configs/                 # yaml hyperparameters
+data/sft/                # exported instruction pairs
+notebooks/               # explore + Kaggle/Colab train/eval (07, 08)
+docs/                    # plan, Module 2/3 notes, results PDF
+results/eval/run1|run2/  # eval summaries, preds, error reports
+adapters/                # local LoRA weights (gitignored)
+external_raw/            # original source CSVs
+```
 
-## Project members
+## Quick start
 
-- Abrar Ali
-- Sharjeel Anjum
-- Mian Ahmad Mehmood
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+pip install -r requirements-ml.txt
+
+# Rule baseline
+python scripts/eval_rules.py
+
+# Export SFT pairs
+python scripts/export_sft.py
+
+# Infer with run2 adapter (after unzipping into adapters/)
+python scripts/infer_normalize.py "mujhy kl ghr jana h" --adapter adapters/normalize_qwen15_run2
+
+# Full eval
+python scripts/eval_normalize.py --backend all --adapter adapters/normalize_qwen15_run2 --run-name run2
+```
+
+Train / eval on GPU: `notebooks/07_colab_train_lora.ipynb`, `notebooks/08_kaggle_eval_lora.ipynb`.
+Methodology notes: `docs/module3_lora.md`.
