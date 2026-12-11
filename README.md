@@ -5,6 +5,10 @@ keep English in code-mixed text, later transliterate to Urdu and measure sentime
 
 **Group 3:** Abrar Ali · Sharjeel Anjum · Mian Ahmad Mehmood · Toqir Dar
 
+**Canonical Module 3 model:** Qwen2.5-1.5B QLoRA **run2**
+(`adapters/normalize_qwen15_run2`, eval in `results/eval/run2/`).
+Earlier member3 lexicon/LLM stack is preserved on branch `archive/member3`.
+
 ## Layout
 
 ```text
