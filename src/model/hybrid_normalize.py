@@ -1,6 +1,6 @@
 """Hybrid normalizer: keep trusted rule decisions, take the LLM only for weak/unknown tokens.
 
-Run-1 lesson (docs/module3_first_finetune_results.pdf): the old merge fell back to the *whole* LLM
+Run-1 lesson (docs/module3_lora.md): the old merge fell back to the *whole* LLM
 sentence whenever word counts differed (common on long Dakshina sentences and word splits) and
 then skeleton-snapped rare correct words to frequent wrong ones — worse than both rules and LLM.
 

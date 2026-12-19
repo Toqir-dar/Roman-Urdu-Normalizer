@@ -21,7 +21,7 @@ src/                     # application code
   eval/                  # CER / WER
   model/                 # LoRA normalize, guard, hybrid
   lid/                   # Module 4 word LID (UR/EN/NE)
-  confidence/            # Module 5
+  confidence/            # Module 5 token gate + sentence abstain
   pipeline.py
 scripts/                 # thin CLIs (train / eval / infer / export)
 configs/                 # yaml hyperparameters
@@ -40,26 +40,24 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows
 pip install -r requirements-ml.txt
 
-# Rule baseline
+# Connected pipeline Modules 1–5 (normalize → LID → protect → confidence)
+python scripts/run_pipeline.py
+python scripts/infer_normalize.py "mujhy kl ghr jana h please Nawaz"
+
+# Rule baseline only / LID only
 python scripts/eval_rules.py
-
-# Export SFT pairs
-python scripts/export_sft.py
-
-# Infer (default backend = hybrid from configs/default.yaml)
-python scripts/infer_normalize.py "mujhy kl ghr jana h"
-python scripts/infer_normalize.py "mujhy kl ghr jana h" --backend llm
-
-# Full eval (frozen run already under results/eval/run2)
-python scripts/eval_normalize.py --backend all --adapter adapters/normalize_qwen15_run2 --run-name run2
-
-# Module 2 agreement
-python scripts/score_human_review.py
-
-# Module 4 word LID
 python scripts/lid_example.py "please Nawaz movie dekhni hai"
 python scripts/eval_lid.py
+
+# Module 5 confidence
+python scripts/eval_confidence.py --backend rules --split test_social --split test_real
+
+# Module 2 agreement / Module 3 eval artifacts
+python scripts/score_human_review.py
+python scripts/eval_normalize.py --backend all --adapter adapters/normalize_qwen15_run2 --run-name run2
 ```
 
+Pipeline diagram: [`docs/pipeline.md`](docs/pipeline.md).  
+Full write-up through LID: [`docs/progress_through_lid.md`](docs/progress_through_lid.md) · [`docs/progress_through_lid.pdf`](docs/progress_through_lid.pdf).  
 Train / eval on GPU: `notebooks/07_colab_train_lora.ipynb`, `notebooks/08_kaggle_eval_lora.ipynb`.  
-Methodology: `docs/module3_lora.md` · Results: `docs/module3_results.md` · LID: `docs/module4_lid.md`.
+Docs: `module3_lora.md` · `module3_results.md` · `module4_lid.md` · `module5_confidence.md` · `module2_agreement.md`.

@@ -1,6 +1,6 @@
 """QLoRA fine-tune Qwen2.5-1.5B-Instruct for Roman Urdu normalization (run 2).
 
-Changes vs run 1 (docs/module3_first_finetune_results.pdf):
+Changes vs run 1 (docs/module3_lora.md):
 - loss on the answer only (prompt tokens masked with -100), not on system prompt + input
 - plain transformers.Trainer + own tokenization (no TRL: its API changed across versions)
 - eval/save every `eval_steps` on the real-data dev set, early stopping, best checkpoint kept

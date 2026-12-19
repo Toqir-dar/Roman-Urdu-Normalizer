@@ -39,6 +39,7 @@ normalize:
   # inference
   max_new_tokens: 256            # hard cap; per batch the limit is ~1.5× input tokens + 16 (run 1: fixed 128)
   eval_batch_size: 16
+  allow_cpu_infer: true          # use frozen run2 LoRA on CPU if no CUDA (slower; set false to force rules)
 
 sft:
   seed: 2026
@@ -66,8 +67,12 @@ guard:
   max_add_fraction: 0.30
   reject_on_token_limit: true
 
+# Module 5 — keep original spelling when token confidence is low; abstain whole
+# sentence back to noisy text if mean UR confidence is below threshold.
 confidence:
+  enabled: true
   threshold: 0.5
+  abstain_sentence: true
 
 # Module 4 — word LID (UR/EN/NE/OTH). protect_en_ne restores EN/NE after normalize.
 lid:

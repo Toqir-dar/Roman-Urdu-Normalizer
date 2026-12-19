@@ -54,7 +54,17 @@ class CachedLlm:
         return self.normalize_batch([text])[0]
 
 
-def build_pipes(backends: list[str], adapter: Path, ncfg: dict, guard_cfg: dict | None):
+def build_pipes(
+    backends: list[str],
+    adapter: Path,
+    ncfg: dict,
+    guard_cfg: dict | None,
+    lid_cfg: dict | None = None,
+):
+    """Build eval backends; share one LLM load; honor LID protect from config."""
+    lid_cfg = lid_cfg or {}
+    lid_on = bool(lid_cfg.get("enabled", True))
+    protect = bool(lid_cfg.get("protect_en_ne", lid_on))
     llm = None
     if any(b in LLM_BACKENDS for b in backends):
         from src.model.normalize_llm import LlmNormalizer
@@ -68,7 +78,13 @@ def build_pipes(backends: list[str], adapter: Path, ncfg: dict, guard_cfg: dict 
             )
         )
     return {
-        b: NormalizerPipeline(backend=b, llm=llm, guard_config=guard_cfg)  # type: ignore[arg-type]
+        b: NormalizerPipeline(
+            backend=b,  # type: ignore[arg-type]
+            llm=llm,
+            guard_config=guard_cfg,
+            lid_enabled=lid_on,
+            protect_en_ne=protect,
+        )
         for b in backends
     }
 
@@ -110,11 +126,13 @@ def main() -> None:
     out_dir = args.out_dir or (ROOT / "results" / "eval" / run_name)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    pipes = build_pipes(backends, adapter, ncfg, cfg.get("guard"))
+    pipes = build_pipes(backends, adapter, ncfg, cfg.get("guard"), cfg.get("lid"))
 
     summary: dict[str, Any] = {
         "run_name": run_name,
         "adapter": str(adapter) if any(b in LLM_BACKENDS for b in backends) else None,
+        "lid": cfg.get("lid"),
+        "stages": pipes[backends[0]].stages if backends else [],
         "max_rows": args.max_rows,
         "sample_seed": args.sample_seed,
         "splits": {},

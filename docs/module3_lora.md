@@ -10,7 +10,7 @@ This machine may have **no GPU**. Train on **Kaggle** / **Colab** (T4) or any CU
 
 ## Run 1 (done) — what went wrong
 
-Results: [`module3_first_finetune_results.pdf`](module3_first_finetune_results.pdf). Rules beat the LLM on CER
+Run 1 results are kept in git history / older notes. Rules beat the LLM on CER
 (test_real 0.059 vs 0.083) although the LLM had the better WER (0.176 vs 0.192) → it fixes more words but sometimes
 fails badly on a sentence. Causes found in the code and data:
 
