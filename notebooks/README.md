@@ -13,6 +13,7 @@ The `.py` files under `dataset/` remain the **engine** (imports + CLI); notebook
 | [`06_audit_full.ipynb`](06_audit_full.ipynb) | **`audit_v4.py`** | Full generalization audit |
 | [`07_colab_train_lora.ipynb`](07_colab_train_lora.ipynb) | Module 3 train/infer/eval | **Colab/Kaggle** QLoRA train (GPU) |
 | [`08_kaggle_eval_lora.ipynb`](08_kaggle_eval_lora.ipynb) | Module 3 eval | Upload adapter + eval CER/WER |
+| [`09_kaggle_sentiment_run2.ipynb`](09_kaggle_sentiment_run2.ipynb) | Sentiment export | Run2 LLM on all 19,417 `social_sentiment` rows |
 
 Shared helpers: [`dataset/notebook_utils.py`](../dataset/notebook_utils.py)
 

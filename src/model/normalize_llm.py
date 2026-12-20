@@ -101,12 +101,14 @@ class LlmNormalizer:
         max_new_tokens: int = 256,
         batch_size: int = 16,
         device: str | None = None,
+        compute_logprob: bool = True,
     ) -> None:
         self.model = model
         self.tokenizer = tokenizer
         self.max_new_tokens = max_new_tokens  # hard cap; per batch the limit follows input length
         self.batch_size = batch_size
         self.device = device
+        self.compute_logprob = compute_logprob
         # Batched generation needs left padding so every prompt ends at the same position.
         self.tokenizer.padding_side = "left"
         if self.tokenizer.pad_token is None:
@@ -121,6 +123,7 @@ class LlmNormalizer:
         max_new_tokens: int = 256,
         batch_size: int = 16,
         load_in_4bit: bool = True,
+        compute_logprob: bool = True,
     ) -> "LlmNormalizer":
         """Load base model + LoRA adapter from `adapters/normalize_qwen15` (or similar)."""
         try:
@@ -164,7 +167,8 @@ class LlmNormalizer:
             kwargs["torch_dtype"] = torch.float16
             kwargs["device_map"] = {"": 0}
         else:
-            kwargs["torch_dtype"] = torch.float32
+            # CPU: bf16 halves RAM vs fp32 so a 1.5B adapter can load on 8 GB machines.
+            kwargs["torch_dtype"] = torch.bfloat16
 
         base = AutoModelForCausalLM.from_pretrained(model_name, **kwargs)
         model = PeftModel.from_pretrained(base, str(adapter_path))
@@ -179,6 +183,7 @@ class LlmNormalizer:
             max_new_tokens=max_new_tokens,
             batch_size=batch_size,
             device=str(param_device),
+            compute_logprob=compute_logprob,
         )
 
     def _resolve_device(self):
@@ -219,16 +224,21 @@ class LlmNormalizer:
                 pad_token_id=self.tokenizer.pad_token_id,
                 eos_token_id=sorted(eos_ids),
                 return_dict_in_generate=True,
-                output_scores=True,
+                output_scores=self.compute_logprob,
             )
 
         prompt_len = enc["input_ids"].shape[1]
         gen = out.sequences[:, prompt_len:]
-        # log p(chosen token) at each step, from the (greedy) scores
-        step_logprobs = torch.stack(
-            [torch.log_softmax(s.float(), dim=-1) for s in out.scores], dim=1
-        )  # [batch, steps, vocab]
-        chosen = step_logprobs.gather(-1, gen[:, : step_logprobs.shape[1]].unsqueeze(-1)).squeeze(-1)
+        chosen = None
+        if self.compute_logprob:
+            # Gather only the chosen-token logprob at each step. Stacking the full
+            # vocab log-softmax ([batch, steps, vocab]) OOMs on a T4 at batch 16.
+            chosen_steps = []
+            for t, scores in enumerate(out.scores):
+                logp = torch.log_softmax(scores.float(), dim=-1)
+                tok = gen[:, t].clamp(min=0)
+                chosen_steps.append(logp.gather(-1, tok.unsqueeze(-1)).squeeze(-1))
+            chosen = torch.stack(chosen_steps, dim=1) if chosen_steps else None
 
         results: list[LlmNormalizeResult] = []
         for i, noisy in enumerate(texts):
@@ -239,8 +249,10 @@ class LlmNormalizer:
                     n_tokens = j + 1  # include the end token in the score
                     break
             hit_limit = n_tokens == len(ids) and (not ids or ids[-1] not in eos_ids) and len(ids) >= limit
-            lp = chosen[i, :n_tokens]
-            mean_lp = float(lp.mean()) if n_tokens else None
+            mean_lp = None
+            if chosen is not None:
+                lp = chosen[i, :n_tokens]
+                mean_lp = float(lp.mean()) if n_tokens else None
             text = _clean_generation(self.tokenizer.decode(ids[:n_tokens], skip_special_tokens=True))
             results.append(
                 LlmNormalizeResult(
