@@ -23,12 +23,15 @@ src/                     # application code
   lid/                   # Module 4 word LID (UR/EN/NE)
   confidence/            # Module 5 token gate + sentence abstain
   pipeline.py
+backend/                 # FastAPI app for the web UI
+frontend/                # static workbench (progress, normalize, eval, sentiment)
 scripts/                 # thin CLIs (train / eval / infer / export)
 configs/                 # yaml hyperparameters
 data/sft/                # exported instruction pairs
 notebooks/               # explore + Kaggle/Colab train/eval (07, 08)
 docs/                    # plan, Module 2/3 notes, results PDF
 results/eval/run1|run2/  # eval summaries, preds, error reports
+results/sentiment/       # run2 LLM export of 19,417 sentiment rows
 adapters/                # local LoRA weights (gitignored)
 external_raw/            # original source CSVs
 ```
@@ -39,6 +42,15 @@ external_raw/            # original source CSVs
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 pip install -r requirements-ml.txt
+pip install -r requirements-web.txt
+
+# Web app
+cd frontend
+npm install
+npm run build
+cd ..
+python scripts/run_app.py
+# open http://127.0.0.1:8000
 
 # Connected pipeline Modules 1–5 (normalize → LID → protect → confidence)
 python scripts/run_pipeline.py
