@@ -79,6 +79,17 @@ lid:
   enabled: true
   protect_en_ne: true
 
+# Module 6 — normalized Roman Urdu → Urdu script (scripts/train_translit.py, docs/module6_translit.md).
+# Without the char model, words missing from the dictionary stay in Latin.
+translit:
+  enabled: true
+  dictionary: data/translit/dictionary.json
+  model_dir: adapters/translit_char
+  latin_policy: keep      # keep: EN/NE stay in Latin | transliterate: write them in Urdu script too
+  beam_size: 5
+  use_variants: true      # map misspellings seen in training (ghr → گھر) before the char model
+  min_variant_train: 0    # 0 = all lexicon variants (best on noisy dev); 5 = only those common in train
+
 eval:
   splits:
     - test_social

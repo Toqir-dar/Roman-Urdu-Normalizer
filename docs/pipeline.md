@@ -1,4 +1,4 @@
-# Connected pipeline (Modules 1–5)
+# Connected pipeline (Modules 1–6)
 
 One entry point runs everything built so far.
 
@@ -27,6 +27,14 @@ noisy Roman Urdu
             │
             ▼
      normalized text
+            │
+            ▼
+┌───────────────────────┐
+│  Transliterate (M6)   │  dictionary + ke context + char model → Urdu script
+└───────────┬───────────┘
+            │
+            ▼
+     urdu_text
 ```
 
 | Module | Role in pipeline |
@@ -36,6 +44,7 @@ noisy Roman Urdu
 | **3 LoRA run2** | Frozen adapter for `llm` / `guarded` / `hybrid` |
 | **4 LID** | Tag + protect EN/NE |
 | **5 Confidence** | Token gate + sentence abstain (`docs/module5_confidence.md`) |
+| **6 Transliterate** | Normalized Roman → Urdu script, `urdu_text` (`docs/module6_translit.md`) |
 
 ## Code
 
@@ -48,6 +57,7 @@ print(out["normalized_text"])
 print(out["stages"])   # e.g. normalize:hybrid → lid:tag → lid:protect_en_ne → confidence:gate
 print(out["lid"])      # per-token tags
 print(out["sentence_confidence"])
+print(out["urdu_text"])  # مجھے کل گھر جانا ہے please Nawaz
 ```
 
 ## CLI
@@ -61,7 +71,7 @@ python scripts/infer_normalize.py "mujhy kl please Nawaz movie dekhni h"
 python scripts/infer_normalize.py "..." --backend rules
 ```
 
-Config knobs: `configs/default.yaml` → `normalize.backend`, `lid.enabled`, `lid.protect_en_ne`, `confidence.enabled`, `confidence.threshold`, `confidence.abstain_sentence`.
+Config knobs: `configs/default.yaml` → `normalize.backend`, `lid.enabled`, `lid.protect_en_ne`, `confidence.enabled`, `confidence.threshold`, `confidence.abstain_sentence`, `translit.enabled`, `translit.latin_policy`.
 
 ## Fine-tuned model on this PC
 
@@ -79,5 +89,4 @@ python scripts/infer_normalize.py "mujhy kl ghr jana h" --backend llm
 
 ## Not connected yet
 
-- Module 6 transliteration to Urdu script  
 - Module 7 downstream sentiment F1  

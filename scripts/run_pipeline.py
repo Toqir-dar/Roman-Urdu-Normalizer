@@ -40,7 +40,7 @@ def main() -> None:
     args = ap.parse_args()
 
     print("=" * 60)
-    print("Connected pipeline (Modules 1–5)")
+    print("Connected pipeline (Modules 1–6)")
     print("=" * 60)
     print("noisy :", args.text)
     print()
@@ -84,12 +84,18 @@ def main() -> None:
         if out.get("normalized_before_confidence") != out["normalized_text"]:
             print("   before:", out["normalized_before_confidence"])
             print("   after :", out["normalized_text"])
+    if "urdu_text" in out:
+        print("⑤ Module 6  Urdu script")
+        print("   ", out["urdu_text"])
+        model_words = [t["roman"] for t in out["translit"] if t["how"] in ("model", "unknown")]
+        if model_words:
+            print("   char model / unknown:", " ".join(model_words))
     print()
     if pipe.backend == "rules":
         print("Note: ran rules-only (no adapter or allow_cpu_infer: false).")
     else:
         print("Fine-tuned LoRA is in the pipeline (", pipe.backend, ").", sep="")
-    print("Next modules: 6 transliteration · 7 sentiment.")
+    print("Next module: 7 sentiment.")
 
 
 if __name__ == "__main__":

@@ -22,16 +22,19 @@ src/                     # application code
   model/                 # LoRA normalize, guard, hybrid
   lid/                   # Module 4 word LID (UR/EN/NE)
   confidence/            # Module 5 token gate + sentence abstain
+  translit/              # Module 6 Roman → Urdu script
   pipeline.py
 backend/                 # FastAPI app for the web UI
 frontend/                # static workbench (progress, normalize, eval, sentiment)
 scripts/                 # thin CLIs (train / eval / infer / export)
 configs/                 # yaml hyperparameters
 data/sft/                # exported instruction pairs
+data/translit/           # Module 6 dictionary (built by scripts/train_translit.py)
 notebooks/               # explore + Kaggle/Colab train/eval (07, 08)
 docs/                    # plan, Module 2/3 notes, results PDF
 results/eval/run1|run2/  # eval summaries, preds, error reports
 results/sentiment/       # run2 LLM export of 19,417 sentiment rows
+results/translit/        # Module 6 eval (dev, test_real)
 adapters/                # local LoRA weights (gitignored)
 external_raw/            # original source CSVs
 ```
@@ -52,7 +55,7 @@ cd ..
 python scripts/run_app.py
 # open http://127.0.0.1:8000
 
-# Connected pipeline Modules 1–5 (normalize → LID → protect → confidence)
+# Connected pipeline Modules 1–6 (normalize → LID → protect → confidence → Urdu script)
 python scripts/run_pipeline.py
 python scripts/infer_normalize.py "mujhy kl ghr jana h please Nawaz"
 
@@ -64,6 +67,10 @@ python scripts/eval_lid.py
 # Module 5 confidence
 python scripts/eval_confidence.py --backend rules --split test_social --split test_real
 
+# Module 6 transliteration (char model ≈ 50 min on CPU; --dict-only for seconds)
+python scripts/train_translit.py
+python scripts/eval_translit.py
+
 # Module 2 agreement / Module 3 eval artifacts
 python scripts/score_human_review.py
 python scripts/eval_normalize.py --backend all --adapter adapters/normalize_qwen15_run2 --run-name run2
@@ -72,4 +79,4 @@ python scripts/eval_normalize.py --backend all --adapter adapters/normalize_qwen
 Pipeline diagram: [`docs/pipeline.md`](docs/pipeline.md).  
 Full write-up through LID: [`docs/progress_through_lid.md`](docs/progress_through_lid.md) · [`docs/progress_through_lid.pdf`](docs/progress_through_lid.pdf).  
 Train / eval on GPU: `notebooks/07_colab_train_lora.ipynb`, `notebooks/08_kaggle_eval_lora.ipynb`.  
-Docs: `module3_lora.md` · `module3_results.md` · `module4_lid.md` · `module5_confidence.md` · `module2_agreement.md`.
+Architecture: [`docs/architecture.md`](docs/architecture.md) · [`docs/architecture.pdf`](docs/architecture.pdf). Other notes: `module3_lora.md` · `module3_results.md` · `module4_lid.md` · `module5_confidence.md` · `module6_translit.md` · `module2_agreement.md`.

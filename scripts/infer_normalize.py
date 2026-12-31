@@ -1,4 +1,4 @@
-"""Run the connected pipeline (Modules 1–5) on one sentence.
+"""Run the connected pipeline (Modules 1–6) on one sentence.
 
 Usage:
   python scripts/infer_normalize.py "mujhy kl ghr jana h please Nawaz"
@@ -22,7 +22,7 @@ from src.pipeline import BACKENDS, NormalizerPipeline
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Connected normalize pipeline (M1–M5)")
+    parser = argparse.ArgumentParser(description="Connected normalize pipeline (M1–M6)")
     parser.add_argument("text", help="Noisy Roman Urdu text")
     parser.add_argument(
         "--backend",
@@ -64,6 +64,8 @@ def main() -> None:
 
     print("noisy  :", result["noisy_text"])
     print("norm   :", result["normalized_text"])
+    if "urdu_text" in result:
+        print("urdu   :", result["urdu_text"])
     print("backend:", result.get("backend"))
     print("stages :", " → ".join(result.get("stages", [])))
     if "guard_reason" in result:

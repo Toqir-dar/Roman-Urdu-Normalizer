@@ -1,4 +1,4 @@
-"""Connected pipeline (Modules 1–5): noisy Roman Urdu → normalized text.
+"""Connected pipeline (Modules 1–6): noisy Roman Urdu → normalized text → Urdu script.
 
 Stages
 ------
@@ -10,9 +10,10 @@ Stages
 2. **LID** (Module 4) — tag each noisy token UR/EN/NE/OTH
 3. **Protect** (Module 4) — restore EN/NE surface forms after normalize
 4. **Confidence** (Module 5) — keep original spelling when unsure; optional sentence abstain
+5. **Transliterate** (Module 6) — normalized Roman Urdu → Urdu script (``urdu_text``)
 
 Module 2 (human gold audit) is offline data quality, not a runtime stage.
-Module 6+ (transliteration, sentiment) plug in later.
+Module 7 (sentiment) plugs in later.
 
 Load everything from config::
 
@@ -52,6 +53,7 @@ class NormalizerPipeline:
         confidence_enabled: bool = True,
         confidence_threshold: float = 0.5,
         abstain_sentence: bool = True,
+        transliterator: Any = None,
     ) -> None:
         if backend not in BACKENDS:
             raise ValueError(f"Unknown backend: {backend}")
@@ -63,6 +65,7 @@ class NormalizerPipeline:
         self.confidence_enabled = confidence_enabled
         self.confidence_threshold = confidence_threshold
         self.abstain_sentence = abstain_sentence
+        self._translit = transliterator
         self._lid = None
         if lid_enabled or protect_en_ne:
             from src.lid.classifier import WordLanguageIdentifier
@@ -111,6 +114,7 @@ class NormalizerPipeline:
         ncfg = cfg.get("normalize") or {}
         lid_cfg = cfg.get("lid") or {}
         conf_cfg = cfg.get("confidence") or {}
+        tr_cfg = cfg.get("translit") or {}
         chosen: Backend = backend or str(ncfg.get("backend", "hybrid"))  # type: ignore[assignment]
         if chosen not in BACKENDS:
             raise ValueError(f"Unknown backend in config: {chosen}")
@@ -158,6 +162,13 @@ class NormalizerPipeline:
         if chosen != "rules" and not has_cuda:
             batch = min(batch, 2)  # CPU: keep memory/latency sane
 
+        transliterator = None
+        dict_path = ROOT / tr_cfg.get("dictionary", "data/translit/dictionary.json")
+        if bool(tr_cfg.get("enabled", False)) and dict_path.exists():
+            from src.translit.transliterator import Transliterator
+
+            transliterator = Transliterator.from_config(path)
+
         return cls(
             backend=chosen,
             adapter_dir=adapter_path if chosen != "rules" else None,
@@ -171,6 +182,7 @@ class NormalizerPipeline:
             confidence_enabled=bool(conf_cfg.get("enabled", True)),
             confidence_threshold=float(conf_cfg.get("threshold", 0.5)),
             abstain_sentence=bool(conf_cfg.get("abstain_sentence", True)),
+            transliterator=transliterator,
         )
 
     @property
@@ -187,7 +199,13 @@ class NormalizerPipeline:
             out.append("lid:protect_en_ne")
         if self.confidence_enabled:
             out.append("confidence:gate")
+        if self._translit is not None:
+            out.append("translit:urdu" if self._translit.has_model else "translit:urdu(dict-only)")
         return out
+
+    @property
+    def transliterator(self) -> Any:
+        return self._translit
 
     def normalize(self, noisy_text: str) -> dict[str, Any]:
         """Normalize one sentence; return structured result with stage metadata."""
@@ -213,9 +231,20 @@ class NormalizerPipeline:
             outs = [self._apply_lid(o) for o in outs]
         if self.confidence_enabled:
             outs = [self._apply_confidence(o) for o in outs]
+        if self._translit is not None:
+            outs = [self._apply_translit(o) for o in outs]
         for o in outs:
             o["stages"] = list(self.stages)
         return outs
+
+    def _apply_translit(self, out: dict[str, Any]) -> dict[str, Any]:
+        if self._translit._lid is None and self._lid is not None:
+            self._translit._lid = self._lid
+        res = self._translit.transliterate(out["normalized_text"])
+        out = dict(out)
+        out["urdu_text"] = res["urdu_text"]
+        out["translit"] = res["tokens"]
+        return out
 
     def _apply_confidence(self, out: dict[str, Any]) -> dict[str, Any]:
         from src.confidence.apply import apply_to_result

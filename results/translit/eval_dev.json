@@ -1,0 +1,161 @@
+{
+  "split": "dev",
+  "sentences": 377,
+  "word_level": {
+    "dictionary": {
+      "ur_tokens": 5724,
+      "ur_word_acc": 90.92,
+      "ur_cer": 16.12,
+      "en_ne_tokens": 47,
+      "en_ne_word_acc": 87.23,
+      "sentence_exact": 34.22,
+      "ke_acc": 88.62,
+      "by_how": {
+        "dict": {
+          "tokens": 5255,
+          "acc": 99.03
+        },
+        "unknown": {
+          "tokens": 469,
+          "acc": 0.0
+        }
+      }
+    },
+    "+ context (ke)": {
+      "ur_tokens": 5724,
+      "ur_word_acc": 91.4,
+      "ur_cer": 15.98,
+      "en_ne_tokens": 47,
+      "en_ne_word_acc": 87.23,
+      "sentence_exact": 35.28,
+      "ke_acc": 98.28,
+      "by_how": {
+        "dict": {
+          "tokens": 4965,
+          "acc": 99.64
+        },
+        "unknown": {
+          "tokens": 469,
+          "acc": 0.0
+        },
+        "context": {
+          "tokens": 290,
+          "acc": 98.28
+        }
+      }
+    },
+    "+ variants": {
+      "ur_tokens": 5724,
+      "ur_word_acc": 91.44,
+      "ur_cer": 14.71,
+      "en_ne_tokens": 47,
+      "en_ne_word_acc": 91.49,
+      "sentence_exact": 35.54,
+      "ke_acc": 98.28,
+      "by_how": {
+        "dict": {
+          "tokens": 4965,
+          "acc": 99.64
+        },
+        "unknown": {
+          "tokens": 406,
+          "acc": 0.0
+        },
+        "context": {
+          "tokens": 290,
+          "acc": 98.28
+        },
+        "variant": {
+          "tokens": 63,
+          "acc": 3.17
+        }
+      }
+    },
+    "+ char model (full)": {
+      "ur_tokens": 5724,
+      "ur_word_acc": 94.2,
+      "ur_cer": 2.88,
+      "en_ne_tokens": 47,
+      "en_ne_word_acc": 95.74,
+      "sentence_exact": 48.81,
+      "ke_acc": 98.28,
+      "by_how": {
+        "dict": {
+          "tokens": 4965,
+          "acc": 99.64
+        },
+        "model": {
+          "tokens": 406,
+          "acc": 38.92
+        },
+        "context": {
+          "tokens": 290,
+          "acc": 98.28
+        },
+        "variant": {
+          "tokens": 63,
+          "acc": 3.17
+        }
+      }
+    },
+    "full, variants seen ≥5× only": {
+      "ur_tokens": 5724,
+      "ur_word_acc": 94.6,
+      "ur_cer": 2.76,
+      "en_ne_tokens": 47,
+      "en_ne_word_acc": 95.74,
+      "sentence_exact": 50.4,
+      "ke_acc": 98.28,
+      "by_how": {
+        "dict": {
+          "tokens": 4965,
+          "acc": 99.64
+        },
+        "model": {
+          "tokens": 465,
+          "acc": 39.14
+        },
+        "context": {
+          "tokens": 290,
+          "acc": 98.28
+        },
+        "variant": {
+          "tokens": 4,
+          "acc": 25.0
+        }
+      }
+    }
+  },
+  "sentence_level": {
+    "gold normalized": {
+      "+ char model (full)": {
+        "wer": 10.27,
+        "gold_words": 6350
+      },
+      "full, variants seen ≥5× only": {
+        "wer": 9.98,
+        "gold_words": 6350
+      }
+    },
+    "noisy → rules normalize": {
+      "+ char model (full)": {
+        "wer": 16.09,
+        "gold_words": 6350
+      },
+      "full, variants seen ≥5× only": {
+        "wer": 17.5,
+        "gold_words": 6350
+      }
+    },
+    "noisy, no normalization": {
+      "+ char model (full)": {
+        "wer": 17.46,
+        "gold_words": 6350
+      },
+      "full, variants seen ≥5× only": {
+        "wer": 18.8,
+        "gold_words": 6350
+      }
+    }
+  }
+}
