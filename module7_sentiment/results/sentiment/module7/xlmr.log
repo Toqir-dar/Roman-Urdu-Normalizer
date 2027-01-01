@@ -1,0 +1,18 @@
+{'missing_keys': [], 'unexpected_keys': ['lm_head.bias', 'lm_head.dense.bias', 'lm_head.dense.weight', 'lm_head.layer_norm.bias', 'lm_head.layer_norm.weight', 'pooler.dense.bias', 'pooler.dense.weight'], 'mismatched_keys': [], 'error_msgs': []}
+xlmr 15388 rules truncated 50 total tokens 347853
+rules 384 5 3.98
+rules 2688 9 19.29
+rules 4798 12 37.46
+rules 6879 15 65.96
+rules 9022 20 112.54
+rules 11063 26 156.21
+rules 13135 37 219.05
+rules 15170 88 325.03
+rules 15388 128 345.22
+xlmr 1917 rules truncated 8 total tokens 44031
+rules 384 10 2.43
+rules 1917 128 28.74
+dev 0.6124197772888257
+xlmr 2112 rules truncated 3 total tokens 46175
+rules 384 9 2.01
+rules 2112 128 31.71

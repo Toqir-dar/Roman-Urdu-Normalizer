@@ -1,0 +1,16 @@
+hit_token_limit        3
+normalize_dev          2
+normalize_dev_full     2
+normalize_train        6
+raw_overlap            0
+rules_overlap         10
+llm_overlap           13
+dtype: int64
+Union of exclusions 24
+            metric     n  estimate     lower     upper
+0              raw  2088  0.655891  0.634992  0.676528
+1            rules  2088  0.662833  0.642033  0.683351
+2              llm  2088  0.651880  0.630977  0.672636
+3  rules minus raw  2088  0.006942 -0.005463  0.019323
+4    llm minus raw  2088 -0.004012 -0.019148  0.011502
+5  llm minus rules  2088 -0.010954 -0.024558  0.002595

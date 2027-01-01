@@ -1,0 +1,18 @@
+Rule export check 186 186 186
+label   neg   neu   pos
+split                  
+dev     500   839   578
+test    570   909   633
+train  4162  6617  4609
+raw      19417
+rules    19364
+llm      19327
+dtype: int64 split
+dev       2
+test      3
+train    20
+Name: hit_token_limit, dtype: int64
+blank raw      0
+rules    0
+llm      0
+dtype: int64

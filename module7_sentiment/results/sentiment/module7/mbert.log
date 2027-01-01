@@ -1,0 +1,18 @@
+{'missing_keys': [], 'unexpected_keys': ['cls.predictions.bias', 'cls.predictions.transform.LayerNorm.beta', 'cls.predictions.transform.LayerNorm.gamma', 'cls.predictions.transform.dense.bias', 'cls.predictions.transform.dense.weight', 'cls.seq_relationship.bias', 'cls.seq_relationship.weight', 'pooler.dense.bias', 'pooler.dense.weight'], 'mismatched_keys': [], 'error_msgs': []}
+mbert 15388 rules truncated 80 total tokens 386762
+rules 384 5 1.7
+rules 2602 10 20.34
+rules 4778 13 43.02
+rules 6859 17 83.43
+rules 8956 22 129.86
+rules 11040 29 175.62
+rules 13083 41 250.26
+rules 15108 94 353.12
+rules 15388 128 371.11
+mbert 1917 rules truncated 14 total tokens 48953
+rules 384 11 2.71
+rules 1917 128 31.63
+dev 0.5726279074100845
+mbert 2112 rules truncated 8 total tokens 51358
+rules 384 10 3.11
+rules 2112 128 32.4

@@ -1,0 +1,7 @@
+All 30 scores, contrasts, correctness counts, adjustments and overlap sensitivity results verified.
+raw [0.63722941 0.67822074]
+rules [0.64393959 0.68485894]
+llm [0.63346808 0.67450414]
+rules minus raw [-0.00547683  0.01918966]
+llm minus raw [-0.018848    0.01117597]
+llm minus rules [-0.02423867  0.0028001 ]

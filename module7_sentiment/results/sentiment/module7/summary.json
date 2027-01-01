@@ -1,0 +1,98 @@
+{
+  "primary": "NB-SVM",
+  "seed": 42,
+  "bootstrap_draws": 50000,
+  "randomizations": 100000,
+  "rows": 2112,
+  "scores": [
+    {
+      "model": "NB-SVM",
+      "input": "raw",
+      "macro_f1": 0.6580305685894956,
+      "lower": 0.637205860669877,
+      "upper": 0.6781794767328848,
+      "accuracy": 0.6642992424242424,
+      "precision": 0.6585107562890516,
+      "recall": 0.6575926296379534,
+      "correct": 1403,
+      "clean_n": 2099,
+      "clean_f1": 0.6569962914911303
+    },
+    {
+      "model": "NB-SVM",
+      "input": "rules",
+      "macro_f1": 0.6648077830685085,
+      "lower": 0.6441749827082601,
+      "upper": 0.6850618346081112,
+      "accuracy": 0.6690340909090909,
+      "precision": 0.6647292672614067,
+      "recall": 0.6649377916921982,
+      "correct": 1413,
+      "clean_n": 2099,
+      "clean_f1": 0.6633258172321055
+    },
+    {
+      "model": "NB-SVM",
+      "input": "llm",
+      "macro_f1": 0.6541644029495836,
+      "lower": 0.6333609080432534,
+      "upper": 0.6744035030613059,
+      "accuracy": 0.6590909090909091,
+      "precision": 0.654277350733623,
+      "recall": 0.6540532792782064,
+      "correct": 1392,
+      "clean_n": 2099,
+      "clean_f1": 0.6530401772257028
+    }
+  ],
+  "contrasts": [
+    {
+      "model": "NB-SVM",
+      "A": "raw",
+      "B": "rules",
+      "delta": 0.006777214479012916,
+      "lower": -0.005400493665771594,
+      "upper": 0.019092307821515952,
+      "bootstrap_B_higher": 0.85954,
+      "permutation_p": 0.27965720342796574,
+      "both_correct": 1323,
+      "B_only": 90,
+      "A_only": 80,
+      "both_wrong": 619,
+      "holm30": 1.0,
+      "primary_holm3": 0.5593144068559315
+    },
+    {
+      "model": "NB-SVM",
+      "A": "raw",
+      "B": "llm",
+      "delta": -0.0038661656399120448,
+      "lower": -0.018991945567249358,
+      "upper": 0.011207013947808988,
+      "bootstrap_B_higher": 0.304,
+      "permutation_p": 0.6178138218617814,
+      "both_correct": 1273,
+      "B_only": 119,
+      "A_only": 130,
+      "both_wrong": 590,
+      "holm30": 1.0,
+      "primary_holm3": 0.6178138218617814
+    },
+    {
+      "model": "NB-SVM",
+      "A": "rules",
+      "B": "llm",
+      "delta": -0.010643380118924961,
+      "lower": -0.024226542410679383,
+      "upper": 0.002711154790177069,
+      "bootstrap_B_higher": 0.06028,
+      "permutation_p": 0.12000879991200088,
+      "both_correct": 1305,
+      "B_only": 87,
+      "A_only": 108,
+      "both_wrong": 612,
+      "holm30": 1.0,
+      "primary_holm3": 0.36002639973600264
+    }
+  ]
+}

@@ -36,6 +36,7 @@ results/eval/run1|run2/  # eval summaries, preds, error reports
 results/sentiment/       # run2 LLM export of 19,417 sentiment rows
 results/translit/        # Module 6 eval (dev, test_real)
 sentiment/               # sentiment benchmark (Ahmad): 5 classifiers, raw vs normalized
+module7_sentiment/       # Module 7 (Ahmad): raw vs rule vs LLM-normalized sentiment
 adapters/                # local LoRA weights (gitignored)
 external_raw/            # original source CSVs
 ```
@@ -51,6 +52,22 @@ cd sentiment
 python -m pip install numpy==2.3.5 pandas==2.2.3 jupyterlab
 python run.py data
 python run.py verify
+```
+
+## Sentiment on raw, rule-based and LLM-normalized text
+
+A second Module 7 study, also by Ahmad, compares raw text, rule-normalized text and
+LLM-normalized text on the same 2,112 test comments with 10 sparse classifiers and
+three neural models. The primary NB-SVM macro-F1 is 65.80% raw, 66.48% rules and
+65.42% LLM; no paired difference is significant. See
+[`module7_sentiment/README.md`](module7_sentiment/README.md), the report at
+`module7_sentiment/docs/Module7_Sentiment.pdf` and
+`module7_sentiment/results/sentiment/module7/summary.json`.
+
+```bash
+cd module7_sentiment
+python -m pip install -r requirements.txt
+python sentiment/verify.py
 ```
 
 ## Quick start
