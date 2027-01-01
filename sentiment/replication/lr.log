@@ -1,0 +1,39 @@
+SHA256 dc538b3c0cac72506316cd245111d09d98715dcf3ee8de387f5ce49d1014244d
+train 15388 {'neu': 6617, 'pos': 4609, 'neg': 4162} fallback 20 blank inputs [0, 0]
+dev 1917 {'neu': 839, 'pos': 578, 'neg': 500} fallback 2 blank inputs [0, 0]
+       C    weight       raw  normalized      mean
+0    0.1   uniform  0.632363    0.620036  0.626199
+1    0.1  balanced  0.658265    0.632522  0.645394
+2    0.3   uniform  0.666281    0.648983  0.657632
+3    0.3  balanced  0.672029    0.651029  0.661529
+4    1.0   uniform  0.663875    0.653884  0.658879
+5    1.0  balanced  0.676093    0.660142  0.668118
+6    3.0   uniform  0.656689    0.643419  0.650054
+7    3.0  balanced  0.660564    0.644069  0.652316
+8   10.0   uniform  0.651067    0.633236  0.642152
+9   10.0  balanced  0.649780    0.628424  0.639102
+10  30.0   uniform  0.642794    0.622082  0.632438
+11  30.0  balanced  0.644095    0.621124  0.632610 selected 5
+test 2112 {'neu': 909, 'pos': 633, 'neg': 570} fallback 3 blank inputs [0, 0]
+raw features 96332 unique 19417 test matches train 0 test matches dev 0
+[[422 134  77]
+ [150 606 153]
+ [ 70 149 351]]
+normalized features 85942 unique 19327 test matches train 12 test matches dev 4
+[[422 132  79]
+ [161 591 157]
+ [ 67 148 355]]
+        input   category  precision    recall  f1-score  support  accuracy
+0         raw        pos   0.657321  0.666667  0.661961    633.0       NaN
+1         raw        neu   0.681665  0.666667  0.674082    909.0       NaN
+2         raw        neg   0.604131  0.615789  0.609904    570.0       NaN
+3         raw  macro avg   0.647705  0.649708  0.648649   2112.0  0.652936
+4  normalized        pos   0.649231  0.666667  0.657833    633.0       NaN
+5  normalized        neu   0.678530  0.650165  0.664045    909.0       NaN
+6  normalized        neg   0.600677  0.622807  0.611542    570.0       NaN
+7  normalized  macro avg   0.642813  0.646546  0.644473   2112.0  0.647727
+col_0  False  True 
+row_0              
+False    587    146
+True     157   1222
+{'delta': np.float64(-0.0041758691143538584), 'lower95': np.float64(-0.02071456718713528), 'upper95': np.float64(0.01233326441898704), 'paired_randomization_p': 0.6265137348626514, 'bootstrap_samples': 50000, 'swaps_samples': 100000, 'seed': 42}

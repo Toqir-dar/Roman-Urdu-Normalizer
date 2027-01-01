@@ -1,0 +1,86 @@
+{'missing_keys': [], 'unexpected_keys': ['cls.predictions.bias', 'cls.predictions.transform.LayerNorm.beta', 'cls.predictions.transform.LayerNorm.gamma', 'cls.predictions.transform.dense.bias', 'cls.predictions.transform.dense.weight', 'cls.seq_relationship.bias', 'cls.seq_relationship.weight', 'pooler.dense.bias', 'pooler.dense.weight'], 'mismatched_keys': [], 'error_msgs': []}
+mbert 15388 raw truncated 80 total tokens 386571
+raw 384 5 2.13
+raw 2602 10 13.51
+raw 4758 13 29.74
+raw 6815 17 55.52
+raw 8904 22 81.49
+raw 10996 29 114.8
+raw 13061 41 153.34
+raw 15076 90 224.57
+raw 15388 128 247.27
+mbert 1917 raw truncated 15 total tokens 49010
+raw 384 11 3.11
+raw 1917 128 30.33
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:406: ConvergenceWarning: lbfgs failed to converge after 500 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=500).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:406: ConvergenceWarning: lbfgs failed to converge after 500 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=500).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+raw [0.5665254665365392, 0.5636434766142681, 0.565485262008837, 0.5696405947234365, 0.5681015214731313, 0.575636546854771, 0.5735648819375369, 0.571723168845931, 0.569990783513434, 0.5677986885043053, 0.5611788289612272, 0.562843137254902]
+mbert 15388 normalized truncated 80 total tokens 388398
+normalized 384 5 2.6
+normalized 2602 10 17.95
+normalized 4778 13 53.32
+normalized 6859 17 76.59
+normalized 8956 22 99.18
+normalized 11042 29 136.8
+normalized 13076 41 186.66
+normalized 15094 93 258.78
+normalized 15388 128 278.78
+mbert 1917 normalized truncated 14 total tokens 49096
+normalized 384 11 2.49
+normalized 1917 128 30.63
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:406: ConvergenceWarning: lbfgs failed to converge after 500 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=500).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:406: ConvergenceWarning: lbfgs failed to converge after 500 iteration(s) (status=1):
+STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT
+
+Increase the number of iterations to improve the convergence (max_iter=500).
+You might also want to scale the data as shown in:
+    https://scikit-learn.org/stable/modules/preprocessing.html
+Please also refer to the documentation for alternative solver options:
+    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression
+  n_iter_i = _check_optimize_result(
+normalized [0.5542507994410082, 0.5573086030931541, 0.5732878117520103, 0.5602948485973127, 0.5738316681911151, 0.5692272403047967, 0.5746072355889378, 0.5696179396038106, 0.5781310561239147, 0.5677175576998791, 0.5725492376306852, 0.5755683418496823]
+       C    weight       raw  normalized      mean
+0    0.1   uniform  0.566525    0.554251  0.560388
+1    0.1  balanced  0.563643    0.557309  0.560476
+2    0.3   uniform  0.565485    0.573288  0.569387
+3    0.3  balanced  0.569641    0.560295  0.564968
+4    1.0   uniform  0.568102    0.573832  0.570967
+5    1.0  balanced  0.575637    0.569227  0.572432
+6    3.0   uniform  0.573565    0.574607  0.574086
+7    3.0  balanced  0.571723    0.569618  0.570671
+8   10.0   uniform  0.569991    0.578131  0.574061
+9   10.0  balanced  0.567799    0.567718  0.567758
+10  30.0   uniform  0.561179    0.572549  0.566864
+11  30.0  balanced  0.562843    0.575568  0.569206 selected 6
+mbert 2112 raw truncated 7 total tokens 51353
+raw 384 10 3.18
+raw 2112 128 36.88
+mbert 2112 normalized truncated 8 total tokens 51639
+normalized 384 10 2.23
+normalized 2112 128 30.44
+mbert raw 0.5323909356993844
+mbert normalized 0.5361951204897755

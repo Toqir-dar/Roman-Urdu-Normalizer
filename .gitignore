@@ -31,5 +31,9 @@ hf_cache/
 *.zip
 normalize_qwen15_run2_adapter.zip
 
+# Sentiment benchmark (Ahmad): keep the dataset ZIP and run logs tracked
+!/sentiment/data/sentiment_data.zip
+!/sentiment/replication/**/*.log
+
 # Frontend toolchain
 frontend/node_modules/

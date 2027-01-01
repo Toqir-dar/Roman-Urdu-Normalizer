@@ -1,0 +1,37 @@
+              model      input   dev_f1  accuracy  correct  macro_precision  macro_recall  macro_f1  sensitivity_f1
+         Linear SVM        raw 0.673622  0.655303     1384         0.651757      0.645028  0.647811        0.646752
+         Linear SVM normalized 0.661796  0.650568     1374         0.646965      0.643483  0.645053        0.643485
+Logistic Regression        raw 0.676093  0.652936     1379         0.647705      0.649708  0.648649        0.647570
+Logistic Regression normalized 0.660142  0.647727     1368         0.642813      0.646546  0.644473        0.642883
+             BiLSTM        raw 0.641218  0.625947     1322         0.619915      0.613714  0.614727        0.612696
+             BiLSTM normalized 0.628126  0.614110     1297         0.609803      0.616948  0.611496        0.609322
+              mBERT        raw 0.573565  0.554451     1171         0.539373      0.530256  0.532391        0.530760
+              mBERT normalized 0.574607  0.557292     1177         0.543986      0.533808  0.536195        0.534124
+        XLM-RoBERTa        raw 0.610543  0.594697     1256         0.590262      0.596144  0.590048        0.588104
+        XLM-RoBERTa normalized 0.613950  0.587595     1241         0.583254      0.590134  0.583992        0.582449
+        group                              A                              B  delta_B_minus_A   lower95   upper95        p  A_only_correct  B_only_correct  both_correct  both_wrong   holm25  significant_05
+normalization                 Linear SVM_raw          Linear SVM_normalized        -0.002758 -0.018433  0.012945 0.727593             135             125          1249         603 1.000000           False
+normalization        Logistic Regression_raw Logistic Regression_normalized        -0.004176 -0.020715  0.012333 0.626514             157             146          1222         587 1.000000           False
+normalization                     BiLSTM_raw              BiLSTM_normalized        -0.003231 -0.024694  0.018208 0.766422             268             243          1054         547 1.000000           False
+normalization                      mBERT_raw               mBERT_normalized         0.003804 -0.017974  0.025625 0.733453             241             247           930         694 1.000000           False
+normalization                XLM-RoBERTa_raw         XLM-RoBERTa_normalized        -0.006055 -0.024984  0.012861 0.527805             209             194          1047         662 1.000000           False
+          raw                 Linear SVM_raw        Logistic Regression_raw         0.000838 -0.007754  0.009486 0.850901              46              41          1338         687 1.000000           False
+          raw                 Linear SVM_raw                     BiLSTM_raw        -0.033085 -0.052413 -0.014063 0.000630             231             169          1153         559 0.006930            True
+          raw                 Linear SVM_raw                      mBERT_raw        -0.115420 -0.139837 -0.091156 0.000010             430             217           954         511 0.000250            True
+          raw                 Linear SVM_raw                XLM-RoBERTa_raw        -0.057764 -0.081609 -0.034021 0.000010             379             251          1005         477 0.000250            True
+          raw        Logistic Regression_raw                     BiLSTM_raw        -0.033922 -0.053583 -0.014596 0.000800             238             181          1141         552 0.008000            True
+          raw        Logistic Regression_raw                      mBERT_raw        -0.116258 -0.140821 -0.091526 0.000010             446             238           933         495 0.000250            True
+          raw        Logistic Regression_raw                XLM-RoBERTa_raw        -0.058602 -0.081930 -0.034815 0.000010             372             249          1007         484 0.000250            True
+          raw                     BiLSTM_raw                      mBERT_raw        -0.082336 -0.107472 -0.057289 0.000010             415             264           907         526 0.000250            True
+          raw                     BiLSTM_raw                XLM-RoBERTa_raw        -0.024679 -0.050070  0.000517 0.058179             390             324           932         466 0.465435           False
+          raw                      mBERT_raw                XLM-RoBERTa_raw         0.057657  0.035001  0.080176 0.000010             245             330           926         611 0.000250            True
+   normalized          Linear SVM_normalized Logistic Regression_normalized        -0.000580 -0.009979  0.008790 0.904421              53              47          1321         691 1.000000           False
+   normalized          Linear SVM_normalized              BiLSTM_normalized        -0.033558 -0.052000 -0.014700 0.000530             242             165          1132         573 0.006890            True
+   normalized          Linear SVM_normalized               mBERT_normalized        -0.108858 -0.133071 -0.084849 0.000010             419             222           955         516 0.000250            True
+   normalized          Linear SVM_normalized         XLM-RoBERTa_normalized        -0.061061 -0.083994 -0.038097 0.000010             368             235          1006         503 0.000250            True
+   normalized Logistic Regression_normalized              BiLSTM_normalized        -0.032978 -0.051797 -0.014332 0.000570             239             168          1129         576 0.006890            True
+   normalized Logistic Regression_normalized               mBERT_normalized        -0.108278 -0.132447 -0.084210 0.000010             426             235           942         509 0.000250            True
+   normalized Logistic Regression_normalized         XLM-RoBERTa_normalized        -0.060481 -0.083247 -0.037840 0.000010             366             239          1002         505 0.000250            True
+   normalized              BiLSTM_normalized               mBERT_normalized        -0.075301 -0.100778 -0.049790 0.000010             418             298           879         517 0.000250            True
+   normalized              BiLSTM_normalized         XLM-RoBERTa_normalized        -0.027503 -0.051381 -0.004159 0.022700             349             293           948         522 0.204298           False
+   normalized               mBERT_normalized         XLM-RoBERTa_normalized         0.047797  0.024624  0.070980 0.000040             261             325           916         610 0.000560            True

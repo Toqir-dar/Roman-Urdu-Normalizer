@@ -35,8 +35,22 @@ docs/                    # plan, Module 2/3 notes, results PDF
 results/eval/run1|run2/  # eval summaries, preds, error reports
 results/sentiment/       # run2 LLM export of 19,417 sentiment rows
 results/translit/        # Module 6 eval (dev, test_real)
+sentiment/               # sentiment benchmark (Ahmad): 5 classifiers, raw vs normalized
 adapters/                # local LoRA weights (gitignored)
 external_raw/            # original source CSVs
+```
+
+## Sentiment benchmark
+
+Module 7 (sentiment analysis, by Ahmad) compares raw and normalized text on 2,112
+test comments with Linear SVM, Logistic Regression, BiLSTM, frozen mBERT and frozen
+XLM-RoBERTa. See [`sentiment/README.md`](sentiment/README.md) for scores and setup.
+
+```bash
+cd sentiment
+python -m pip install numpy==2.3.5 pandas==2.2.3 jupyterlab
+python run.py data
+python run.py verify
 ```
 
 ## Quick start

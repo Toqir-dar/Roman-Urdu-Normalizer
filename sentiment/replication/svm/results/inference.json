@@ -1,0 +1,9 @@
+{
+  "delta": -0.002757868038243072,
+  "lower95": -0.018432967776991386,
+  "upper95": 0.012945259970111596,
+  "paired_randomization_p": 0.7275927240727593,
+  "bootstrap_samples": 50000,
+  "swaps_samples": 100000,
+  "seed": 42
+}

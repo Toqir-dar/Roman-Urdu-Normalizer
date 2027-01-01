@@ -1,0 +1,31 @@
+model,input,actual,pos,neu,neg
+Linear SVM,raw,pos,414,153,66
+Linear SVM,raw,neu,135,643,131
+Linear SVM,raw,neg,73,170,327
+Linear SVM,normalized,pos,415,147,71
+Linear SVM,normalized,neu,149,623,137
+Linear SVM,normalized,neg,65,169,336
+Logistic Regression,raw,pos,422,134,77
+Logistic Regression,raw,neu,150,606,153
+Logistic Regression,raw,neg,70,149,351
+Logistic Regression,normalized,pos,422,132,79
+Logistic Regression,normalized,neu,161,591,157
+Logistic Regression,normalized,neg,67,148,355
+BiLSTM,raw,pos,419,154,60
+BiLSTM,raw,neu,161,619,129
+BiLSTM,raw,neg,111,175,284
+BiLSTM,normalized,pos,427,132,74
+BiLSTM,normalized,neu,202,535,172
+BiLSTM,normalized,neg,100,135,335
+mBERT,raw,pos,302,218,113
+mBERT,raw,neu,143,628,138
+mBERT,raw,neg,124,205,241
+mBERT,normalized,pos,320,211,102
+mBERT,normalized,neu,151,623,135
+mBERT,normalized,neg,119,217,234
+XLM-RoBERTa,raw,pos,365,122,146
+XLM-RoBERTa,raw,neu,177,537,195
+XLM-RoBERTa,raw,neg,98,118,354
+XLM-RoBERTa,normalized,pos,370,138,125
+XLM-RoBERTa,normalized,neu,179,523,207
+XLM-RoBERTa,normalized,neg,103,119,348
